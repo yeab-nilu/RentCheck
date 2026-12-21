@@ -1,0 +1,25 @@
+.wrap { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; }
+.header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.title { margin: 0; }
+.addLink { display: inline-block; padding: 10px 16px; background: var(--green); color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600; }
+.list { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 12px; }
+.card { display: flex; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.cover { width: 120px; min-height: 120px; object-fit: cover; background: #eef2f0; flex-shrink: 0; }
+.coverEmpty { width: 120px; min-height: 120px; background: #eef2f0; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 0.8rem; }
+.body { padding: 12px 12px 12px 0; min-width: 0; }
+.name { margin: 0 0 4px; font-size: 1.05rem; }
+.rent { margin: 0; font-weight: 700; color: var(--green-dark); }
+.meta { margin: 4px 0 8px; color: var(--muted); font-size: 0.9rem; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: #eef2f0; color: var(--ink); }
+.badgeGood { background: #dff3e6; color: var(--green-dark); }
+.badgeWarn { background: #fff1d6; color: #7a4b00; }
+.badgeBad { background: #fde3e1; color: var(--error); }
+.empty { margin-top: 24px; padding: 32px 16px; text-align: center; background: #fff; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); }
+.back { display: inline-block; margin-bottom: 12px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.editLink, .availabilityButton { border: 0; border-radius: 7px; padding: 8px 11px; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; text-decoration: none; }
+.editLink { color: #fff; background: var(--green-dark); }
+.availabilityButton { color: #26364c; background: #e9eef5; }
+.availabilityButton:disabled { opacity: .6; cursor: wait; }

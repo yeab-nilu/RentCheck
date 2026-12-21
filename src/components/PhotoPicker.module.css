@@ -1,0 +1,11 @@
+.hint { color: var(--muted); font-size: 0.9rem; margin: 0 0 8px; }
+.addButton { display: block; width: 100%; padding: 14px; border: 2px dashed var(--line); border-radius: 8px; background: #fafbfa; text-align: center; cursor: pointer; font-weight: 600; color: var(--green); }
+.addButton:hover { border-color: var(--green); }
+.hiddenInput { display: none; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; padding: 0; list-style: none; }
+.tile { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #eef2f0; }
+.tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.coverBadge { position: absolute; left: 4px; top: 4px; background: var(--green); color: #fff; font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; }
+.actions { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: 4px; background: rgba(0,0,0,0.55); }
+.actions button { background: none; border: 0; color: #fff; font-size: 0.75rem; cursor: pointer; padding: 2px 4px; }
+.error { color: var(--error); font-size: 0.9rem; margin: 8px 0 0; }

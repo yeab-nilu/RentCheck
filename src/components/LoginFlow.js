@@ -1,0 +1,118 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabase, supabaseIsConfigured } from "@/lib/supabaseClient";
+import { normalizeEthiopianPhone } from "@/lib/ethiopianPhone";
+import PhoneNumberForm from "./PhoneNumberForm";
+import OtpCodeForm from "./OtpCodeForm";
+import styles from "./LoginForms.module.css";
+
+const RESEND_WAIT_SECONDS = 60;
+
+// Holds the state of the whole login: which step we are on, what was typed, errors.
+export default function LoginFlow() {
+  const router = useRouter();
+  const [step, setStep] = useState("phone"); // "phone" or "code"
+  const [phoneInput, setPhoneInput] = useState("");
+  const [phone, setPhone] = useState(""); // standard form, e.g. +251911234567
+  const [code, setCode] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [secondsUntilResend, setSecondsUntilResend] = useState(0);
+
+  useEffect(() => {
+    if (secondsUntilResend <= 0) return;
+    const timer = setTimeout(() => setSecondsUntilResend(secondsUntilResend - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [secondsUntilResend]);
+
+  async function sendCode(number) {
+    setErrorMessage("");
+    setIsLoading(true);
+    const { error } = await supabase.auth.signInWithOtp({ phone: number });
+    setIsLoading(false);
+    if (error) {
+      setErrorMessage(describeSendError(error));
+      return false;
+    }
+    setSecondsUntilResend(RESEND_WAIT_SECONDS);
+    return true;
+  }
+
+  async function handlePhoneSubmit(event) {
+    event.preventDefault();
+    const normalized = normalizeEthiopianPhone(phoneInput);
+    if (!normalized) {
+      setErrorMessage("Enter a valid Ethiopian mobile number, for example 0911 234 567.");
+      return;
+    }
+    setPhone(normalized);
+    if (await sendCode(normalized)) setStep("code");
+  }
+
+  async function handleCodeSubmit(event) {
+    event.preventDefault();
+    if (!/^\d{6}$/.test(code)) {
+      setErrorMessage("The code has 6 digits.");
+      return;
+    }
+    setErrorMessage("");
+    setIsLoading(true);
+    const { error } = await supabase.auth.verifyOtp({ phone, token: code, type: "sms" });
+    setIsLoading(false);
+    if (error) {
+      setErrorMessage("That code is wrong or has expired. Please try again.");
+      return;
+    }
+    router.push("/dashboard"); // the dashboard sends new users on to onboarding
+  }
+
+  function handleChangeNumber() {
+    setStep("phone");
+    setCode("");
+    setErrorMessage("");
+  }
+
+  return (
+    <main className={styles.wrap}>
+      <div className={styles.card}>
+        {!supabaseIsConfigured && (
+          <div className={styles.warn}>
+            Supabase is not connected yet. Copy <code>.env.local.example</code> to{" "}
+            <code>.env.local</code> and fill in your project values.
+          </div>
+        )}
+
+        {step === "phone" ? (
+          <PhoneNumberForm
+            phoneInput={phoneInput}
+            onPhoneInputChange={setPhoneInput}
+            onSubmit={handlePhoneSubmit}
+            isLoading={isLoading}
+          />
+        ) : (
+          <OtpCodeForm
+            phone={phone}
+            code={code}
+            onCodeChange={setCode}
+            onSubmit={handleCodeSubmit}
+            onResend={() => sendCode(phone)}
+            onChangeNumber={handleChangeNumber}
+            secondsUntilResend={secondsUntilResend}
+            isLoading={isLoading}
+          />
+        )}
+
+        {errorMessage && <p className={styles.error} role="alert">{errorMessage}</p>}
+      </div>
+    </main>
+  );
+}
+
+function describeSendError(error) {
+  const message = (error.message || "").toLowerCase();
+  if (message.includes("rate") || message.includes("seconds")) return "Please wait a minute before asking for another code.";
+  if (message.includes("provider") || message.includes("sms")) return "We could not send the SMS right now. Please try again later.";
+  return "Something went wrong. Please try again.";
+}

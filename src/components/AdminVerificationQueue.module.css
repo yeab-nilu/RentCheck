@@ -1,0 +1,23 @@
+.page { max-width: 900px; margin: 0 auto; padding: 36px 18px 60px; color: #172033; }
+.back { display: inline-block; margin-bottom: 18px; color: #526174; text-decoration: none; }
+.page h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.2rem); }
+.intro { color: #657286; line-height: 1.6; margin: 8px 0 24px; }
+.list { display: grid; gap: 16px; }
+.card { border: 1px solid #e0e6ed; border-radius: 13px; padding: 22px; background: white; }
+.cardTop { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }
+.card h2 { margin: 3px 0 7px; font-size: 1.25rem; }
+.label { display: block; color: #566477; font-size: .85rem; font-weight: 700; margin: 14px 0 6px; }
+.meta { color: #687588; font-size: .88rem; margin: 4px 0; text-transform: capitalize; }
+.pending { color: #925d0b; background: #fff4dc; border-radius: 20px; padding: 6px 10px; font-size: .8rem; font-weight: 700; }
+.documents { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 18px 0; }
+.documents a { color: #9a5c0d; font-weight: 700; font-size: .9rem; }
+.card textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 11px; font: inherit; resize: vertical; }
+.actions { display: flex; gap: 10px; margin-top: 14px; }
+.actions button { border: 0; border-radius: 7px; padding: 11px 18px; font: inherit; font-weight: 700; cursor: pointer; }
+.actions button:disabled { opacity: .5; cursor: wait; }
+.approve { background: #16834a; color: white; }
+.reject { background: #b93830; color: white; }
+.empty { padding: 25px; border-radius: 10px; background: #f5f7fa; color: #5f6c7c; }
+.error { color: #a12a22; background: #fff0ef; padding: 12px; border-radius: 8px; }
+.success { color: #176b3b; background: #eaf8ef; padding: 12px; border-radius: 8px; }
+@media (max-width: 540px) { .cardTop { display: block; } .pending { display: inline-block; margin-top: 10px; } .actions button { flex: 1; } }

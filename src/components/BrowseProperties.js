@@ -1,0 +1,145 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { fetchPublishedProperties } from "@/lib/propertyService";
+import { PROPERTY_TYPES, formatRent, propertyTypeLabel } from "@/lib/propertyOptions";
+import styles from "./BrowseProperties.module.css";
+
+const EMPTY_FILTERS = {
+  city: "Addis Ababa",
+  neighborhood: "",
+  propertyType: "",
+  minRent: "",
+  maxRent: "",
+  bedrooms: "",
+};
+
+export default function BrowseProperties() {
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [properties, setProperties] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  function updateField(event) {
+    setFilters((current) => ({ ...current, [event.target.name]: event.target.value }));
+  }
+
+  async function loadProperties(nextFilters = filters) {
+    setLoading(true);
+    setError("");
+    try {
+      const results = await fetchPublishedProperties(nextFilters);
+      setProperties(results);
+    } catch (err) {
+      setError(err.message || "Could not load properties.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadProperties(EMPTY_FILTERS);
+    // Load the initial public listings once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    loadProperties();
+  }
+
+  function clearFilters() {
+    setFilters({ ...EMPTY_FILTERS, city: "" });
+    loadProperties({ ...EMPTY_FILTERS, city: "" });
+  }
+
+  return (
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <Link href="/" className={styles.brand}>Rent<span>Check</span></Link>
+      </header>
+
+      <section className={styles.intro}>
+        <p className={styles.eyebrow}>RENT WITH MORE CONFIDENCE</p>
+        <h1>Find a place that feels right.</h1>
+        <p>Explore available rentals and review the listing information before contacting the advertiser.</p>
+      </section>
+
+      <form className={styles.filters} onSubmit={handleSubmit}>
+        <div className={styles.filterGrid}>
+          <label>City
+            <input name="city" value={filters.city} onChange={updateField} placeholder="e.g. Addis Ababa" />
+          </label>
+          <label>Neighborhood
+            <input name="neighborhood" value={filters.neighborhood} onChange={updateField} placeholder="e.g. Bole" />
+          </label>
+          <label>Property type
+            <select name="propertyType" value={filters.propertyType} onChange={updateField}>
+              <option value="">All types</option>
+              {PROPERTY_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
+            </select>
+          </label>
+          <label>Bedrooms
+            <select name="bedrooms" value={filters.bedrooms} onChange={updateField}>
+              <option value="">Any</option>
+              {[0, 1, 2, 3, 4, 5].map((number) => <option key={number} value={number}>{number === 0 ? "Studio / room" : number}</option>)}
+            </select>
+          </label>
+          <label>Minimum rent (ETB)
+            <input name="minRent" type="number" min="0" value={filters.minRent} onChange={updateField} placeholder="No minimum" />
+          </label>
+          <label>Maximum rent (ETB)
+            <input name="maxRent" type="number" min="0" value={filters.maxRent} onChange={updateField} placeholder="No maximum" />
+          </label>
+        </div>
+        <div className={styles.filterActions}>
+          <button type="submit" disabled={loading}>{loading ? "Searching..." : "Search properties"}</button>
+          <button type="button" className={styles.clearButton} onClick={clearFilters}>Clear filters</button>
+        </div>
+      </form>
+
+      <section className={styles.results}>
+        <div className={styles.resultsHeading}>
+          <h2>Available properties</h2>
+          {!loading && <span>{properties.length} found</span>}
+        </div>
+
+        {error && <p className={styles.error} role="alert">{error}</p>}
+        {loading ? <p className={styles.empty}>Loading listings...</p> : null}
+        {!loading && !error && properties.length === 0 && (
+          <div className={styles.empty}>
+            <h3>No properties found</h3>
+            <p>Try another neighborhood or remove some filters.</p>
+          </div>
+        )}
+
+        <div className={styles.cards}>
+          {properties.map((property) => (
+            <article className={styles.card} key={property.id}>
+              <Link href={`/properties/${property.id}`} className={styles.imageLink}>
+                {property.coverPhotoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={property.coverPhotoUrl} alt={property.title} />
+                ) : <div className={styles.noPhoto}>Photo unavailable</div>}
+              </Link>
+              <div className={styles.cardBody}>
+                <div className={styles.cardTop}>
+                  <span className={styles.type}>{propertyTypeLabel(property.property_type)}</span>
+                  <span className={property.verification_status === "verified" ? styles.verified : styles.unverified}>
+                    {property.verification_status === "verified" ? "Verified listing" : "Not verified"}
+                  </span>
+                </div>
+                <h3><Link href={`/properties/${property.id}`}>{property.title}</Link></h3>
+                <p className={styles.location}>{property.neighborhood}, {property.city}</p>
+                <strong className={styles.rent}>{formatRent(property.monthly_rent_etb)}</strong>
+                <p className={styles.meta}>{property.bedrooms} bed · {property.bathrooms} bath{property.size_sqm ? ` · ${property.size_sqm} m²` : ""}</p>
+                <Link className={styles.detailsLink} href={`/properties/${property.id}`}>View details →</Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}
