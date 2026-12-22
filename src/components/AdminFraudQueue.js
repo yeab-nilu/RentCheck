@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import useRequireAdmin from "@/hooks/useRequireAdmin";
 import { fetchFlaggedProperties, reviewPropertyImageFlag } from "@/lib/fraudService";
 import styles from "./AdminFraudQueue.module.css";
@@ -50,7 +49,6 @@ export default function AdminFraudQueue() {
 
   return (
     <main className={styles.page}>
-      <Link href="/dashboard" className={styles.back}>← Dashboard</Link>
       <header className={styles.header}>
         <div><p className={styles.eyebrow}>ADMINISTRATION / SAFETY</p><h1>Image similarity alerts</h1><p>Listings with photos that look similar to photos in another property listing.</p></div>
         <span className={styles.count}>{items.length} open {items.length === 1 ? "alert" : "alerts"}</span>

@@ -115,6 +115,8 @@ test("publishing needs 3 photos, then works once", async () => {
   const id = await addProperty(db, ALICE);
   await asUser(db, ALICE, photoSql(ALICE, id, 1));
   await asUser(db, ALICE, photoSql(ALICE, id, 2));
+  await assert.rejects(asUser(db, ALICE, `select public.publish_property('${id}')`), /identity must be verified/);
+  await db.exec(`update public.advertiser_profiles set verification_status = 'verified' where user_id = '${ALICE}'`);
   await assert.rejects(asUser(db, ALICE, `select public.publish_property('${id}')`), /between 3 and 10 photos \(it has 2\)/);
   await asUser(db, ALICE, photoSql(ALICE, id, 3));
   await asUser(db, ALICE, `select public.publish_property('${id}')`);

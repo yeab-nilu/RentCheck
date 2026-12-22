@@ -12,16 +12,25 @@ export default function useRequireAdvertiser() {
   const { user, isCheckingLogin } = useRequireLogin();
   const [isAdvertiser, setIsAdvertiser] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  const [account, setAccount] = useState(null);
 
   useEffect(() => {
     if (!user) return;
+    let active = true;
     fetchMyAccount(user.id)
       .then((account) => {
+        if (!active) return;
         if (!account.roles.includes("advertiser")) router.replace("/dashboard");
-        else setIsAdvertiser(true);
+        else {
+          setAccount(account);
+          setIsAdvertiser(true);
+        }
       })
-      .catch(setLoadError);
+      .catch((error) => {
+        if (active) setLoadError(error);
+      });
+    return () => { active = false; };
   }, [user, router]);
 
-  return { user, isChecking: isCheckingLogin || (!isAdvertiser && !loadError), loadError };
+  return { user, account, isChecking: isCheckingLogin || (!isAdvertiser && !loadError), loadError };
 }

@@ -2,18 +2,29 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import styles from "./DashboardShell.module.css";
 
 export default function DashboardShell({ title, eyebrow, profile, roleLabel, navItems, children }) {
   const router = useRouter();
   const pathname = usePathname();
+  const [logoutError, setLogoutError] = useState("");
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const roleTheme = roleLabel === "Administrator" ? styles.adminTheme : roleLabel === "Tenant" ? styles.tenantTheme : styles.advertiserTheme;
   const firstName = profile?.full_name?.trim()?.split(/\s+/)[0] || "there";
 
   async function signOut() {
-    await supabase.auth.signOut();
-    router.replace("/login");
+    setLogoutError("");
+    setIsSigningOut(true);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      router.replace("/login");
+    } catch (error) {
+      setLogoutError(error.message || "Could not sign out. Please try again.");
+      setIsSigningOut(false);
+    }
   }
 
   return (
@@ -21,26 +32,69 @@ export default function DashboardShell({ title, eyebrow, profile, roleLabel, nav
       <aside className={styles.sidebar}>
         <Link href="/dashboard" className={styles.brand}><span className={styles.brandMark}>R</span><span>Rent<span className={styles.accent}>Check</span></span></Link>
         <p className={styles.navCaption}>WORKSPACE</p>
-        <nav className={styles.nav}>
-          {navItems.map((item) => <Link key={item.href} href={item.href} className={`${styles.navLink} ${pathname === item.href ? styles.navActive : ""}`}><span>{item.icon}</span>{item.label}</Link>)}
+        <nav className={styles.nav} aria-label="Workspace navigation">
+          {navItems.map((item) => {
+            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`${styles.navLink} ${isActive ? styles.navActive : ""}`}
+                aria-current={isActive ? "page" : undefined}
+              >
+                <span aria-hidden="true">{item.icon}</span>{item.label}
+              </Link>
+            );
+          })}
         </nav>
         <div className={styles.sidebarBottom}>
-          <div className={styles.helpCard}><strong>Rent safely</strong><p>Review listing details and verification information before making payments.</p><Link href="/properties">Browse properties →</Link></div>
-          <button className={styles.signOut} onClick={signOut}>↪ <span>Sign out</span></button>
+          <div className={styles.helpCard}>
+            <strong>{helpTitle(roleLabel)}</strong>
+            <p>{helpMessage(roleLabel)}</p>
+            <Link href={helpHref(roleLabel)}>{helpLink(roleLabel)} →</Link>
+          </div>
+          {logoutError && <p className={styles.logoutError} role="alert">{logoutError}</p>}
+          <button className={styles.signOut} onClick={signOut} disabled={isSigningOut}>
+            ↪ <span>{isSigningOut ? "Signing out..." : "Sign out"}</span>
+          </button>
         </div>
       </aside>
-      <main className={styles.main}>
+      <div className={styles.main}>
         <header className={styles.topbar}><div><p className={styles.eyebrow}>{eyebrow}</p><h1>{title}</h1></div><div className={styles.user}><span className={styles.avatar}>{firstName.charAt(0).toUpperCase()}</span><span><strong>{profile?.full_name || "RentCheck user"}</strong><small>{roleLabel}</small></span></div></header>
         <section className={styles.welcome}><div><p>WELCOME BACK</p><h2>Hello, {firstName} <span>👋</span></h2><small>{welcomeMessage(roleLabel)}</small></div><span className={styles.watermark}>R</span></section>
         {children}
         <footer className={styles.footer}>RentCheck · Helping make rental decisions more informed.</footer>
-      </main>
+      </div>
     </div>
   );
 }
 
 function welcomeMessage(role) {
   if (role === "Administrator") return "Monitor platform activity and review items that need attention.";
-  if (role === "Landlord / Advertiser") return "Manage your rental listings and keep your information up to date.";
+  if (role.includes("Advertiser")) return "Manage your rental listings and keep your information up to date.";
   return "Discover rental properties and make more informed rental decisions.";
+}
+
+function helpTitle(role) {
+  if (role === "Administrator") return "Review center";
+  if (role.includes("Advertiser")) return "Build renter trust";
+  return "Rent safely";
+}
+
+function helpMessage(role) {
+  if (role === "Administrator") return "Review submitted evidence and resolve platform safety tasks.";
+  if (role.includes("Advertiser")) return "Verify your identity and keep listing details accurate.";
+  return "Review listing details and verification information before making payments.";
+}
+
+function helpHref(role) {
+  if (role === "Administrator") return "/admin/verifications";
+  if (role.includes("Advertiser")) return "/verification";
+  return "/properties";
+}
+
+function helpLink(role) {
+  if (role === "Administrator") return "Open review queue";
+  if (role.includes("Advertiser")) return "Manage verification";
+  return "Browse properties";
 }

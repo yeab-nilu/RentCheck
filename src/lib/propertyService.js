@@ -11,6 +11,14 @@ const PHOTO_BUCKET = "property-photos";
 //   4. publish (the database refuses unless there are 3 to 10 photos)
 // If anything fails midway the property simply stays a draft.
 export async function createPropertyListing({ userId, form, photos, onProgress = () => {} }) {
+  const { data: advertiserProfile, error: advertiserProfileError } = await supabase
+    .from("advertiser_profiles")
+    .select("verification_status")
+    .eq("user_id", userId)
+    .single();
+  if (advertiserProfileError) throw advertiserProfileError;
+
+  const canPublish = advertiserProfile.verification_status === "verified";
   onProgress("Saving details...");
   const { data: property, error: propertyError } = await supabase
     .from("properties")
@@ -32,6 +40,7 @@ export async function createPropertyListing({ userId, form, photos, onProgress =
   if (propertyError) throw propertyError;
 
   const uploadedPaths = [];
+  let photoRowsSaved = false;
   try {
     for (let index = 0; index < photos.length; index++) {
       onProgress(`Uploading photo ${index + 1} of ${photos.length}...`);
@@ -44,16 +53,23 @@ export async function createPropertyListing({ userId, form, photos, onProgress =
       uploadedPaths.push({ storage_path: path, image_hash: await calculateDifferenceHash(image) });
     }
 
-    onProgress("Publishing...");
     const { error: photoRowsError } = await supabase.from("property_photos").insert(
       uploadedPaths.map(({ storage_path, image_hash }, sort_order) => ({ property_id: property.id, storage_path, sort_order, image_hash }))
     );
     if (photoRowsError) throw photoRowsError;
+    photoRowsSaved = true;
 
-    const { error: publishError } = await supabase.rpc("publish_property", { p_property_id: property.id });
-    if (publishError) throw publishError;
+    if (canPublish) {
+      onProgress("Publishing...");
+      const { error: publishError } = await supabase.rpc("publish_property", { p_property_id: property.id });
+      if (publishError && !publishError.message?.includes("identity must be verified")) throw publishError;
+    } else {
+      onProgress("Saving a private draft...");
+    }
   } catch (error) {
-    if (uploadedPaths.length > 0) await supabase.storage.from(PHOTO_BUCKET).remove(uploadedPaths.map((item) => item.storage_path));
+    if (!photoRowsSaved && uploadedPaths.length > 0) {
+      await supabase.storage.from(PHOTO_BUCKET).remove(uploadedPaths.map((item) => item.storage_path));
+    }
     throw error;
   }
   return property.id;
@@ -177,5 +193,10 @@ export async function setPropertyAvailability(propertyId, availabilityStatus) {
     .from("properties")
     .update({ availability_status: availabilityStatus, updated_at: new Date().toISOString() })
     .eq("id", propertyId);
+  if (error) throw error;
+}
+
+export async function publishMyProperty(propertyId) {
+  const { error } = await supabase.rpc("publish_property", { p_property_id: propertyId });
   if (error) throw error;
 }

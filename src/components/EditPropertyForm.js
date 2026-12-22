@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import useRequireAdvertiser from "@/hooks/useRequireAdvertiser";
 import { supabase } from "@/lib/supabaseClient";
@@ -42,7 +41,6 @@ export default function EditPropertyForm() {
   if (isChecking || !form) return <p className={styles.wrap}>{error || "Loading property..."}</p>;
   return (
     <main className={styles.wrap}>
-      <Link href="/my-properties" className={styles.back}>← My properties</Link>
       <form className={styles.card} onSubmit={handleSubmit}>
         <h1 className={styles.title}>Edit property</h1>
         <p className={styles.hint}>Update the listing details and whether the home is available for rent.</p>

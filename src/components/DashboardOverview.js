@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useRequireLogin from "@/hooks/useRequireLogin";
-import { supabase } from "@/lib/supabaseClient";
 import { fetchMyAccount } from "@/lib/accountService";
 import { fetchMyProperties } from "@/lib/propertyService";
+import DashboardShell from "./dashboards/DashboardShell";
 import styles from "./DashboardOverview.module.css";
 
 export default function DashboardOverview() {
@@ -57,17 +57,13 @@ export default function DashboardOverview() {
     return () => { active = false; };
   }, [user, router]);
 
-  async function handleLogOut() {
-    await supabase.auth.signOut();
-    router.replace("/login");
-  }
-
+  const isAdvertiserVerified = account?.advertiserProfile?.verification_status === "verified";
   const stats = useMemo(() => ({
     total: properties.length,
-    active: properties.filter((item) => item.listing_status === "active").length,
+    active: isAdvertiserVerified ? properties.filter((item) => item.listing_status === "active").length : 0,
     flagged: properties.filter((item) => item.verification_status === "flagged").length,
     pending: properties.filter((item) => item.verification_status === "unverified").length,
-  }), [properties]);
+  }), [properties, isAdvertiserVerified]);
 
   if (isCheckingLogin || loadingData) {
     return <main className={styles.loading}><div className={styles.loader} /><p>Preparing your RentCheck dashboard...</p></main>;
@@ -80,67 +76,25 @@ export default function DashboardOverview() {
   if (!account) return null;
 
   const { profile, roles, advertiserProfile } = account;
-  const firstName = profile?.full_name?.trim()?.split(/\s+/)[0] || "there";
   const isAdvertiser = roles.includes("advertiser");
   const isTenant = roles.includes("tenant");
+  const navItems = [
+    { href: "/dashboard", label: "Overview", icon: "⌂" },
+    { href: "/my-properties", label: "My properties", icon: "▤" },
+    { href: "/verification", label: "Advertiser verification", icon: "✓" },
+    { href: "/properties", label: "Browse properties", icon: "⌕" },
+  ];
+  if (isTenant) navItems.splice(1, 0, { href: "/tenant/dashboard", label: "Tenant dashboard", icon: "⌕" });
+  const roleLabel = isTenant ? "Advertiser & tenant" : "Landlord / Advertiser";
 
   return (
-    <div className={styles.shell}>
-      <aside className={styles.sidebar}>
-        <Link href="/dashboard" className={styles.brand}>
-          <span className={styles.brandMark}>R</span>
-          <span>Rent<span className={styles.brandAccent}>Check</span></span>
-        </Link>
-
-        <div className={styles.navLabel}>WORKSPACE</div>
-        <nav className={styles.nav}>
-          <Link href="/dashboard" className={`${styles.navLink} ${styles.navActive}`}><span>⌂</span> Overview</Link>
-          <Link href="/properties" className={styles.navLink}><span>⌕</span> Browse properties</Link>
-          <Link href="/my-properties" className={styles.navLink}><span>▤</span> My listings</Link>
-          <Link href="/verification" className={styles.navLink}><span>✓</span> Verification</Link>
-          {isTenant && <Link href="/tenant/dashboard" className={styles.navLink}><span>⌕</span> Tenant dashboard</Link>}
-        </nav>
-
-        <div className={styles.sidebarBottom}>
-          <div className={styles.helpCard}>
-            <span className={styles.helpIcon}>?</span>
-            <strong>Need a hand?</strong>
-            <p>Explore listings carefully and report anything suspicious.</p>
-            <Link href="/properties">Explore properties →</Link>
-          </div>
-          <button className={styles.logoutButton} onClick={handleLogOut}><span>↪</span> Sign out</button>
-        </div>
-      </aside>
-
-      <main className={styles.main}>
-        <header className={styles.topbar}>
-          <div>
-            <p className={styles.eyebrow}>YOUR RENTCHECK SPACE</p>
-            <h1>Dashboard</h1>
-          </div>
-          <div className={styles.accountChip}>
-            <div className={styles.avatar}>{firstName.charAt(0).toUpperCase()}</div>
-            <div><strong>{profile?.full_name || "RentCheck user"}</strong><span>Landlord / Advertiser</span></div>
-          </div>
-        </header>
-
-        <section className={styles.welcome}>
-          <div>
-            <p className={styles.welcomeEyebrow}>WELCOME BACK</p>
-            <h2>Hello, {firstName} <span>👋</span></h2>
-            <p>Find a place you can trust, or manage your rental listings with confidence.</p>
-          </div>
-          <Link href={isAdvertiser ? "/my-properties/new" : "/properties"} className={styles.welcomeAction}>
-            {isAdvertiser ? "+ Add a property" : "Explore properties"} <span>→</span>
-          </Link>
-          <div className={styles.welcomePattern} aria-hidden="true">R</div>
-        </section>
-
+    <DashboardShell title="Dashboard" eyebrow="YOUR RENTCHECK SPACE" profile={profile} roleLabel={roleLabel} navItems={navItems}>
+      <main className={styles.dashboardContent}>
         {isAdvertiser && (
           <>
             <div className={styles.sectionHeading}>
               <div><p className={styles.eyebrow}>LISTING PERFORMANCE</p><h2>Your properties</h2></div>
-              <Link href="/my-properties" className={styles.viewAll}>View all listings →</Link>
+              <Link href="/my-properties/new" className={styles.viewAll}>+ Add property</Link>
             </div>
 
             <section className={styles.statsGrid}>
@@ -161,8 +115,16 @@ export default function DashboardOverview() {
                       <div className={styles.recentItem} key={property.id}>
                         {property.coverPhotoUrl ? <img src={property.coverPhotoUrl} alt="" /> : <div className={styles.photoPlaceholder}>⌂</div>}
                         <div className={styles.recentDetails}><strong>{property.title}</strong><span>{property.neighborhood}, {property.city}</span><small>{Number(property.monthly_rent_etb).toLocaleString()} ETB / month</small></div>
-                        <span className={`${styles.status} ${property.verification_status === "flagged" ? styles.statusWarning : property.listing_status === "active" ? styles.statusGood : styles.statusNeutral}`}>
-                          {property.verification_status === "flagged" ? "Review needed" : property.listing_status === "active" ? "Published" : property.listing_status}
+                        <span className={`${styles.status} ${property.verification_status === "flagged" || (property.listing_status === "active" && !isAdvertiserVerified) ? styles.statusWarning : property.listing_status === "active" ? styles.statusGood : styles.statusNeutral}`}>
+                          {property.verification_status === "flagged"
+                            ? "Review needed"
+                            : property.listing_status === "active" && !isAdvertiserVerified
+                              ? "Hidden — identity not verified"
+                              : property.listing_status === "active"
+                                ? "Published"
+                                : property.listing_status === "draft"
+                                  ? "Private draft"
+                                  : property.listing_status}
                         </span>
                       </div>
                     ))}
@@ -196,11 +158,8 @@ export default function DashboardOverview() {
             <div className={styles.tenantArt} aria-hidden="true">⌂</div>
           </section>
         )}
-
-
-        <footer className={styles.footer}>RentCheck · Helping make rental decisions more informed.</footer>
       </main>
-    </div>
+    </DashboardShell>
   );
 }
 

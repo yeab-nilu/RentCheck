@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import useRequireAdvertiser from "@/hooks/useRequireAdvertiser";
 import { fetchMyAccount } from "@/lib/accountService";
 import {
@@ -86,7 +85,6 @@ export default function AdvertiserVerification() {
 
   return (
     <main className={styles.page}>
-      <Link href="/dashboard" className={styles.back}>← Back to dashboard</Link>
       <section className={styles.card}>
         <p className={styles.eyebrow}>RENTCHECK TRUST & SAFETY</p>
         <h1>Advertiser verification</h1>

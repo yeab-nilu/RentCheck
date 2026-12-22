@@ -1,6 +1,5 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import useRequireAdmin from "@/hooks/useRequireAdmin";
 import { fetchAllReports, REPORT_REASONS, reviewReport } from "@/lib/reportService";
 import styles from "./Reports.module.css";
@@ -15,7 +14,7 @@ export default function AdminReports() {
   if(isChecking||loading)return <main className={styles.page}>Loading tenant reports...</main>;
   const shown=reports.filter(r=>filter==="all"||(filter==="open"?["pending","in_review"].includes(r.status):r.status===filter));
   return <main className={styles.page}>
-    <header className={styles.top}><div><p className={styles.eyebrow}>ADMINISTRATION / INVESTIGATIONS</p><h1>Tenant reports</h1><p className={styles.intro}>Review reports and evidence, document decisions, and update the reporting tenant. A report is an allegation to investigate, not proof of fraud.</p></div><Link href="/admin/dashboard">← Admin dashboard</Link></header>
+    <header className={styles.top}><div><p className={styles.eyebrow}>ADMINISTRATION / INVESTIGATIONS</p><h1>Tenant reports</h1><p className={styles.intro}>Review reports and evidence, document decisions, and update the reporting tenant. A report is an allegation to investigate, not proof of fraud.</p></div></header>
     <div className={styles.notice}><strong>Investigation checklist:</strong> Review the listing, compare submitted evidence with available verification records, check for related reports, and record a clear reason for your decision. Do not expose a reporter's phone number to landlords.</div>
     {error&&<p className={styles.error}>{error}</p>}
     <div className={styles.filters}>{[{v:"open",t:"Open reports"},{v:"pending",t:"Pending"},{v:"in_review",t:"Under review"},{v:"resolved",t:"Resolved"},{v:"rejected",t:"Rejected"},{v:"all",t:"All"}].map(x=><button key={x.v} className={filter===x.v?styles.active:""} onClick={()=>setFilter(x.v)}>{x.t}</button>)}</div>

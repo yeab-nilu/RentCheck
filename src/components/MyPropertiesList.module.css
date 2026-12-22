@@ -1,5 +1,8 @@
 .wrap { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; }
 .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.verificationNotice { margin-top: 18px; padding: 14px 16px; border-radius: 9px; background: #fff6e8; color: #704b16; line-height: 1.55; }
+.verificationNotice a { color: #704b16; font-weight: 700; }
+.successMessage { margin: 16px 0 0; padding: 12px 14px; border-radius: 8px; background: #e6f5ed; color: #176b49; }
 .title { margin: 0; }
 .addLink { display: inline-block; padding: 10px 16px; background: var(--green); color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600; }
 .list { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 12px; }
@@ -11,7 +14,7 @@
 .rent { margin: 0; font-weight: 700; color: var(--green-dark); }
 .meta { margin: 4px 0 8px; color: var(--muted); font-size: 0.9rem; }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; }
-.badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: #eef2f0; color: var(--ink); }
+.badge { font-size: 0.85rem; padding: 4px 9px; border-radius: 999px; background: #eef2f0; color: var(--ink); }
 .badgeGood { background: #dff3e6; color: var(--green-dark); }
 .badgeWarn { background: #fff1d6; color: #7a4b00; }
 .badgeBad { background: #fde3e1; color: var(--error); }
@@ -19,7 +22,8 @@
 .back { display: inline-block; margin-bottom: 12px; }
 
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.editLink, .availabilityButton { border: 0; border-radius: 7px; padding: 8px 11px; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; text-decoration: none; }
+.editLink, .availabilityButton, .publishButton { border: 0; border-radius: 7px; padding: 9px 12px; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; text-decoration: none; }
 .editLink { color: #fff; background: var(--green-dark); }
 .availabilityButton { color: #26364c; background: #e9eef5; }
-.availabilityButton:disabled { opacity: .6; cursor: wait; }
+.publishButton { color: #fff; background: var(--green); }
+.availabilityButton:disabled, .publishButton:disabled { opacity: .6; cursor: wait; }

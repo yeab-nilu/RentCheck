@@ -1,10 +1,13 @@
 :root {
   --green: #1f7a4d;
   --green-dark: #165a38;
+  --brand-accent: #d9772d;
   --ink: #1d2733;
   --muted: #5d6b79;
   --line: #d9e0e6;
   --bg: #f5f7f6;
+  --surface: #ffffff;
+  --surface-muted: #f5f7fb;
   --error: #b3261e;
 }
 
@@ -13,8 +16,15 @@
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
   color: var(--ink);
   background: var(--bg);
 }
 
 a { color: var(--green); }
+
+:focus-visible {
+  outline: 3px solid #efb16f;
+  outline-offset: 3px;
+}

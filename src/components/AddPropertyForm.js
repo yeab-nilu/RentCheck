@@ -18,7 +18,7 @@ const EMPTY_FORM = {
 // The page where an advertiser adds a rental property with photos.
 export default function AddPropertyForm() {
   const router = useRouter();
-  const { user, isChecking, loadError } = useRequireAdvertiser();
+  const { user, account, isChecking, loadError } = useRequireAdvertiser();
   const [form, setForm] = useState(EMPTY_FORM);
   const [photos, setPhotos] = useState([]);
   const [errorMessage, setErrorMessage] = useState("");
@@ -27,6 +27,7 @@ export default function AddPropertyForm() {
 
   const setField = (name) => (event) =>
     setForm({ ...form, [name]: event.target.type === "checkbox" ? event.target.checked : event.target.value });
+  const isAdvertiserVerified = account?.advertiserProfile?.verification_status === "verified";
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -54,6 +55,12 @@ export default function AddPropertyForm() {
       <form className={styles.card} onSubmit={handleSubmit}>
         <h1 className={styles.title}>Add a property</h1>
         <p className={styles.hint}>Tell tenants what is really on offer. Accurate listings get more trust.</p>
+        {!isAdvertiserVerified && (
+          <p className={styles.notice}>
+            Your identity must be verified before listings can be published. This property will be saved as a private draft.
+            {" "}<Link href="/verification">Complete advertiser verification</Link>
+          </p>
+        )}
 
         <label className={styles.label} htmlFor="title">Title</label>
         <input id="title" className={styles.input} value={form.title} onChange={setField("title")}
@@ -117,7 +124,7 @@ export default function AddPropertyForm() {
         <PhotoPicker photos={photos} onPhotosChange={setPhotos} disabled={isSaving} />
 
         <button className={styles.button} disabled={isSaving}>
-          {isSaving ? "Please wait..." : "Publish property"}
+          {isSaving ? "Please wait..." : isAdvertiserVerified ? "Publish property" : "Save private draft"}
         </button>
         {progressMessage && <p className={styles.progress}>{progressMessage}</p>}
         {errorMessage && <p className={styles.error} role="alert">{errorMessage}</p>}

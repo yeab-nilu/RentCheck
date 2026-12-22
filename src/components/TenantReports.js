@@ -1,6 +1,5 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import useRequireLogin from "@/hooks/useRequireLogin";
 import { fetchMyAccount } from "@/lib/accountService";
 import { fetchMyReports, REPORT_REASONS, submitPropertyReport } from "@/lib/reportService";
@@ -60,7 +59,7 @@ export default function TenantReports() {
 
   if (isCheckingLogin || !accountReady) return <main className={styles.page}>Checking your tenant account...</main>;
   return <main className={styles.page}>
-    <header className={styles.top}><div><p className={styles.eyebrow}>TENANT SAFETY CENTER</p><h1>Report a property</h1><p className={styles.intro}>Tell RentCheck about a suspicious listing or safety concern. Reports are reviewed by an administrator; submitting a report does not automatically prove wrongdoing.</p></div><Link href="/tenant/dashboard">← Tenant dashboard</Link></header>
+    <header className={styles.top}><div><p className={styles.eyebrow}>TENANT SAFETY CENTER</p><h1>Report a property</h1><p className={styles.intro}>Tell RentCheck about a suspicious listing or safety concern. Reports are reviewed by an administrator; submitting a report does not automatically prove wrongdoing.</p></div></header>
     <div className={styles.notice}><strong>Before you submit:</strong> Include facts you personally observed. Do not upload passwords, OTP codes, bank details, or unrelated personal information. If you are in immediate danger, contact local emergency services.</div>
     <section className={styles.panel}><h2>Submit a report</h2>
       <form className={styles.form} onSubmit={handleSubmit}>

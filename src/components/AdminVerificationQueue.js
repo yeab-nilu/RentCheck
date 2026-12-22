@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import useRequireAdmin from "@/hooks/useRequireAdmin";
 import {
   createVerificationDocumentUrl,
@@ -14,6 +13,7 @@ export default function AdminVerificationQueue() {
   const { isChecking, isAdmin, loadError } = useRequireAdmin();
   const [requests, setRequests] = useState([]);
   const [documentUrls, setDocumentUrls] = useState({});
+  const [documentErrors, setDocumentErrors] = useState({});
   const [notes, setNotes] = useState({});
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
@@ -26,14 +26,26 @@ export default function AdminVerificationQueue() {
     try {
       const rows = await fetchPendingVerifications();
       setRequests(rows);
+      setDocumentUrls({});
+      setDocumentErrors({});
       const urlEntries = await Promise.all(rows.map(async (row) => {
-        const [identity, authorization] = await Promise.all([
+        const [identityResult, authorizationResult] = await Promise.allSettled([
           createVerificationDocumentUrl(row.identity_document_path),
           createVerificationDocumentUrl(row.authorization_document_path),
         ]);
-        return [row.id, { identity, authorization }];
+        const urls = {
+          identity: identityResult.status === "fulfilled" ? identityResult.value : null,
+          authorization: authorizationResult.status === "fulfilled" ? authorizationResult.value : null,
+        };
+        const error = identityResult.status === "rejected" || authorizationResult.status === "rejected";
+        return [row.id, { urls, error }];
       }));
-      setDocumentUrls(Object.fromEntries(urlEntries));
+      setDocumentUrls(Object.fromEntries(urlEntries.map(([id, result]) => [id, result.urls])));
+      const failedRequests = urlEntries.filter(([, result]) => result.error).map(([id]) => id);
+      setDocumentErrors(Object.fromEntries(failedRequests.map((id) => [id, true])));
+      if (failedRequests.length > 0) {
+        setErrorMessage("Some evidence links could not be opened. Refresh the queue and try again.");
+      }
     } catch (error) {
       setErrorMessage(error.message || "Could not load verification requests.");
     } finally {
@@ -66,15 +78,22 @@ export default function AdminVerificationQueue() {
 
   return (
     <main className={styles.page}>
-      <Link href="/dashboard" className={styles.back}>← Back to dashboard</Link>
-      <h1>Landlord verification review</h1>
-      <p className={styles.intro}>Review identity and property authorization evidence before approving an advertiser.</p>
+      <div className={styles.queueHeader}>
+        <div>
+          <h1>Landlord verification review</h1>
+          <p className={styles.intro}>Review identity and property authorization evidence before approving an advertiser.</p>
+        </div>
+        <button className={styles.refresh} type="button" onClick={loadRequests} disabled={loading}>
+          {loading ? "Refreshing..." : "Refresh requests"}
+        </button>
+      </div>
 
       {errorMessage && <p className={styles.error} role="alert">{errorMessage}</p>}
       {successMessage && <p className={styles.success} role="status">{successMessage}</p>}
+      {!loading && requests.length > 0 && <p className={styles.count}>{requests.length} pending request{requests.length === 1 ? "" : "s"}</p>}
 
       {loading ? <p>Loading requests...</p> : requests.length === 0 ? (
-        <div className={styles.empty}>There are no pending verification requests.</div>
+        <div className={styles.empty}>There are no pending verification requests. Refresh to check for new submissions.</div>
       ) : (
         <div className={styles.list}>
           {requests.map((request) => (
@@ -90,13 +109,16 @@ export default function AdminVerificationQueue() {
               </div>
 
               <div className={styles.documents}>
-                <a href={documentUrls[request.id]?.identity} target="_blank" rel="noreferrer">
-                  View identity document ↗
-                </a>
-                <a href={documentUrls[request.id]?.authorization} target="_blank" rel="noreferrer">
-                  View ownership / authorization evidence ↗
-                </a>
+                {documentUrls[request.id]?.identity
+                  ? <a href={documentUrls[request.id].identity} target="_blank" rel="noreferrer">View identity document ↗</a>
+                  : <span>Identity document unavailable</span>}
+                {documentUrls[request.id]?.authorization
+                  ? <a href={documentUrls[request.id].authorization} target="_blank" rel="noreferrer">View ownership / authorization evidence ↗</a>
+                  : <span>Authorization document unavailable</span>}
               </div>
+              {documentErrors[request.id] && (
+                <p className={styles.documentError} role="alert">One or more evidence links failed to load; the request is still in the queue.</p>
+              )}
 
               <label className={styles.label} htmlFor={`notes-${request.id}`}>Review note (optional)</label>
               <textarea
@@ -111,14 +133,14 @@ export default function AdminVerificationQueue() {
               <div className={styles.actions}>
                 <button
                   className={styles.approve}
-                  disabled={busyId === request.id || !documentUrls[request.id]}
+                  disabled={busyId === request.id || !documentUrls[request.id]?.identity || !documentUrls[request.id]?.authorization}
                   onClick={() => handleReview(request.id, "approved")}
                 >
                   {busyId === request.id ? "Saving..." : "Approve"}
                 </button>
                 <button
                   className={styles.reject}
-                  disabled={busyId === request.id || !documentUrls[request.id]}
+                  disabled={busyId === request.id || !documentUrls[request.id]?.identity || !documentUrls[request.id]?.authorization}
                   onClick={() => handleReview(request.id, "rejected")}
                 >
                   Reject

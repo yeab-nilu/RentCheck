@@ -12,6 +12,9 @@ const migrationFiles = [
   "001_create_profiles_roles_and_onboarding.sql",
   "002_backfill_profiles_and_harden_onboarding.sql",
   "003_create_properties_and_photos.sql",
+  "004_allow_browsing_published_properties.sql",
+  "005_landlord_verification.sql",
+  "011_require_verified_advertisers_for_public_listings.sql",
 ];
 
 export function readMigration(fileName) {

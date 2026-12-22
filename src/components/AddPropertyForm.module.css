@@ -2,6 +2,8 @@
 .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
 .title { margin: 0 0 4px; }
 .hint { margin: 0 0 8px; color: var(--muted); font-size: 0.95rem; }
+.notice { margin: 16px 0; padding: 14px; border-radius: 8px; background: #fff6e8; color: #704b16; line-height: 1.55; }
+.notice a { color: #704b16; font-weight: 700; }
 .label { display: block; font-weight: 600; margin: 16px 0 6px; }
 .input, .select, .textarea { width: 100%; padding: 12px; font-size: 1rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-family: inherit; }
 .textarea { min-height: 120px; resize: vertical; }

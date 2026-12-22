@@ -4,14 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import useRequireAdmin from "@/hooks/useRequireAdmin";
 import { supabase } from "@/lib/supabaseClient";
-import DashboardShell from "./DashboardShell";
 import styles from "./DashboardShell.module.css";
 
 const emptyStats = { users: 0, tenants: 0, advertisers: 0, listings: 0, flagged: 0, verifications: 0 };
 
 export default function AdminDashboard() {
   const { user, isChecking, isAdmin, loadError } = useRequireAdmin();
-  const [profile, setProfile] = useState(null);
   const [stats, setStats] = useState(emptyStats);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -20,19 +18,17 @@ export default function AdminDashboard() {
     if (!user || !isAdmin) return;
     let active = true;
     async function load() {
-      const [profileResult, usersResult, rolesResult, propertiesResult, flaggedResult, verificationResult] = await Promise.all([
-        supabase.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle(),
+      const [usersResult, rolesResult, propertiesResult, flaggedResult, verificationResult] = await Promise.all([
         supabase.from("profiles").select("id", { count: "exact", head: true }),
         supabase.from("user_roles").select("role"),
         supabase.from("properties").select("id", { count: "exact", head: true }),
         supabase.from("properties").select("id", { count: "exact", head: true }).eq("verification_status", "flagged"),
         supabase.from("advertiser_verification_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
       ]);
-      const failure = [profileResult, usersResult, rolesResult, propertiesResult, flaggedResult, verificationResult].find((result) => result.error);
+      const failure = [usersResult, rolesResult, propertiesResult, flaggedResult, verificationResult].find((result) => result.error);
       if (failure) throw failure.error;
       const roleRows = rolesResult.data || [];
       if (active) {
-        setProfile(profileResult.data);
         setStats({
           users: usersResult.count || 0,
           tenants: roleRows.filter((row) => row.role === "tenant").length,
@@ -49,9 +45,9 @@ export default function AdminDashboard() {
 
   if (isChecking || loading) return <main className={styles.loading}>Loading administrator dashboard...</main>;
   if (loadError || error) return <main className={styles.loading}><p className={styles.error}>{(loadError || error).message || error}</p></main>;
-  if (!isAdmin || !profile) return null;
+  if (!isAdmin) return null;
 
-  return <DashboardShell title="Admin dashboard" eyebrow="PLATFORM CONTROL CENTER" profile={profile} roleLabel="Administrator" navItems={[{href:"/admin/dashboard",label:"Overview",icon:"⌂"},{href:"/admin/verifications",label:"Landlord verification",icon:"✓"},{href:"/admin/fraud",label:"Fraud alerts",icon:"⚑"},{href:"/admin/reports",label:"Tenant reports",icon:"▤"},{href:"/properties",label:"Browse listings",icon:"⌕"}]}>
+  return <main>
     <div className={styles.sectionTitle}><div><p>PLATFORM OVERVIEW</p><h2>RentCheck at a glance</h2></div></div>
     <section className={styles.grid}>
       <Stat label="Registered users" value={stats.users} note="Profiles on the platform" />
@@ -67,7 +63,7 @@ export default function AdminDashboard() {
       <article className={styles.card}><h3>Tenant reports</h3><p>Investigate tenant complaints, review submitted evidence, and record decisions with an audit trail.</p><Link className={styles.action} href="/admin/reports">Open report queue →</Link></article>
       <article className={styles.card}><h3>Fraud alerts</h3><p>Investigate properties flagged by the image similarity screening process. A similarity match is a warning signal, not proof of fraud.</p><Link className={styles.action} href="/admin/fraud">Investigate flagged listings →</Link></article>
     </section>
-  </DashboardShell>;
+  </main>;
 }
 
 function Stat({ label, value, note }) {
