@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { fetchMyAccount } from "@/lib/accountService";
 import { fetchPublishedProperties } from "@/lib/propertyService";
 import { PROPERTY_TYPES, formatRent, propertyTypeLabel } from "@/lib/propertyOptions";
+import { supabase } from "@/lib/supabaseClient";
+import { navigationFor } from "@/lib/workspaceNavigation";
+import DashboardShell from "./dashboards/DashboardShell";
 import styles from "./BrowseProperties.module.css";
 
 const EMPTY_FILTERS = {
@@ -16,10 +20,43 @@ const EMPTY_FILTERS = {
 };
 
 export default function BrowseProperties() {
+  const [identity, setIdentity] = useState(null);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadIdentity() {
+      let isAuthenticated = false;
+      try {
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        const user = data.session?.user;
+        if (!user) {
+          if (active) setIdentity({ isAuthenticated: false, account: null, error: "" });
+          return;
+        }
+
+        isAuthenticated = true;
+        const account = await fetchMyAccount(user.id);
+        if (active) setIdentity({ isAuthenticated, account, error: "" });
+      } catch (identityError) {
+        if (active) {
+          setIdentity({
+            isAuthenticated,
+            account: null,
+            error: identityError.message || "Could not load your account details.",
+          });
+        }
+      }
+    }
+
+    loadIdentity();
+    return () => { active = false; };
+  }, []);
 
   function updateField(event) {
     setFilters((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -54,92 +91,124 @@ export default function BrowseProperties() {
     loadProperties({ ...EMPTY_FILTERS, city: "" });
   }
 
+  if (!identity) {
+    return <main className={styles.identityLoading}>Loading your RentCheck workspace...</main>;
+  }
+
+  const roles = identity.account?.roles || [];
+  const role = roles.includes("admin") ? "admin" : roles.includes("advertiser") ? "advertiser" : roles.includes("tenant") ? "tenant" : null;
+  const roleLabel = role === "admin"
+    ? "Administrator"
+    : role === "advertiser"
+      ? roles.includes("tenant") ? "Advertiser & tenant" : "Landlord / Advertiser"
+      : role === "tenant"
+        ? "Tenant"
+        : identity.isAuthenticated ? "Member" : "Visitor";
+  const navItems = role
+    ? navigationFor(role, roles)
+    : identity.isAuthenticated
+      ? [
+          { href: "/onboarding", label: "Complete setup", icon: "◉" },
+          { href: "/properties", label: "Browse properties", icon: "⌕" },
+        ]
+      : [
+          { href: "/", label: "Home", icon: "⌂" },
+          { href: "/properties", label: "Browse properties", icon: "⌕" },
+        ];
+
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
-        <Link href="/" className={styles.brand}>Rent<span>Check</span></Link>
-      </header>
+    <DashboardShell
+      title="Browse rental properties"
+      eyebrow="RENTCHECK LISTINGS"
+      profile={identity.account?.profile}
+      roleLabel={roleLabel}
+      navItems={navItems}
+      showWelcome={false}
+      isAuthenticated={identity.isAuthenticated}
+    >
+      <main className={styles.page}>
+        {identity.error && <p className={styles.error} role="alert">{identity.error}</p>}
+        <section className={styles.intro}>
+          <p className={styles.eyebrow}>RENT WITH MORE CONFIDENCE</p>
+          <h2>Find a place that feels right.</h2>
+          <p>Explore available rentals and review the listing information before contacting the advertiser.</p>
+        </section>
 
-      <section className={styles.intro}>
-        <p className={styles.eyebrow}>RENT WITH MORE CONFIDENCE</p>
-        <h1>Find a place that feels right.</h1>
-        <p>Explore available rentals and review the listing information before contacting the advertiser.</p>
-      </section>
-
-      <form className={styles.filters} onSubmit={handleSubmit}>
-        <div className={styles.filterGrid}>
-          <label>City
-            <input name="city" value={filters.city} onChange={updateField} placeholder="e.g. Addis Ababa" />
-          </label>
-          <label>Neighborhood
-            <input name="neighborhood" value={filters.neighborhood} onChange={updateField} placeholder="e.g. Bole" />
-          </label>
-          <label>Property type
-            <select name="propertyType" value={filters.propertyType} onChange={updateField}>
-              <option value="">All types</option>
-              {PROPERTY_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
-            </select>
-          </label>
-          <label>Bedrooms
-            <select name="bedrooms" value={filters.bedrooms} onChange={updateField}>
-              <option value="">Any</option>
-              {[0, 1, 2, 3, 4, 5].map((number) => <option key={number} value={number}>{number === 0 ? "Studio / room" : number}</option>)}
-            </select>
-          </label>
-          <label>Minimum rent (ETB)
-            <input name="minRent" type="number" min="0" value={filters.minRent} onChange={updateField} placeholder="No minimum" />
-          </label>
-          <label>Maximum rent (ETB)
-            <input name="maxRent" type="number" min="0" value={filters.maxRent} onChange={updateField} placeholder="No maximum" />
-          </label>
-        </div>
-        <div className={styles.filterActions}>
-          <button type="submit" disabled={loading}>{loading ? "Searching..." : "Search properties"}</button>
-          <button type="button" className={styles.clearButton} onClick={clearFilters}>Clear filters</button>
-        </div>
-      </form>
-
-      <section className={styles.results}>
-        <div className={styles.resultsHeading}>
-          <h2>Available properties</h2>
-          {!loading && <span>{properties.length} found</span>}
-        </div>
-
-        {error && <p className={styles.error} role="alert">{error}</p>}
-        {loading ? <p className={styles.empty}>Loading listings...</p> : null}
-        {!loading && !error && properties.length === 0 && (
-          <div className={styles.empty}>
-            <h3>No properties found</h3>
-            <p>Try another neighborhood or remove some filters.</p>
+        <form className={styles.filters} onSubmit={handleSubmit}>
+          <div className={styles.filterGrid}>
+            <label>City
+              <input name="city" value={filters.city} onChange={updateField} placeholder="e.g. Addis Ababa" />
+            </label>
+            <label>Neighborhood
+              <input name="neighborhood" value={filters.neighborhood} onChange={updateField} placeholder="e.g. Bole" />
+            </label>
+            <label>Property type
+              <select name="propertyType" value={filters.propertyType} onChange={updateField}>
+                <option value="">All types</option>
+                {PROPERTY_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
+              </select>
+            </label>
+            <label>Bedrooms
+              <select name="bedrooms" value={filters.bedrooms} onChange={updateField}>
+                <option value="">Any</option>
+                {[0, 1, 2, 3, 4, 5].map((number) => <option key={number} value={number}>{number === 0 ? "Studio / room" : number}</option>)}
+              </select>
+            </label>
+            <label>Minimum rent (ETB)
+              <input name="minRent" type="number" min="0" value={filters.minRent} onChange={updateField} placeholder="No minimum" />
+            </label>
+            <label>Maximum rent (ETB)
+              <input name="maxRent" type="number" min="0" value={filters.maxRent} onChange={updateField} placeholder="No maximum" />
+            </label>
           </div>
-        )}
+          <div className={styles.filterActions}>
+            <button type="submit" disabled={loading}>{loading ? "Searching..." : "Search properties"}</button>
+            <button type="button" className={styles.clearButton} onClick={clearFilters}>Clear filters</button>
+          </div>
+        </form>
 
-        <div className={styles.cards}>
-          {properties.map((property) => (
-            <article className={styles.card} key={property.id}>
-              <Link href={`/properties/${property.id}`} className={styles.imageLink}>
-                {property.coverPhotoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={property.coverPhotoUrl} alt={property.title} />
-                ) : <div className={styles.noPhoto}>Photo unavailable</div>}
-              </Link>
-              <div className={styles.cardBody}>
-                <div className={styles.cardTop}>
-                  <span className={styles.type}>{propertyTypeLabel(property.property_type)}</span>
-                  <span className={property.verification_status === "verified" ? styles.verified : styles.unverified}>
-                    {property.verification_status === "verified" ? "Verified listing" : "Not verified"}
-                  </span>
+        <section className={styles.results}>
+          <div className={styles.resultsHeading}>
+            <h2>Available properties</h2>
+            {!loading && <span>{properties.length} found</span>}
+          </div>
+
+          {error && <p className={styles.error} role="alert">{error}</p>}
+          {loading ? <p className={styles.empty}>Loading listings...</p> : null}
+          {!loading && !error && properties.length === 0 && (
+            <div className={styles.empty}>
+              <h3>No properties found</h3>
+              <p>Try another neighborhood or remove some filters.</p>
+            </div>
+          )}
+
+          <div className={styles.cards}>
+            {properties.map((property) => (
+              <article className={styles.card} key={property.id}>
+                <Link href={`/properties/${property.id}`} className={styles.imageLink}>
+                  {property.coverPhotoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={property.coverPhotoUrl} alt={property.title} />
+                  ) : <div className={styles.noPhoto}>Photo unavailable</div>}
+                </Link>
+                <div className={styles.cardBody}>
+                  <div className={styles.cardTop}>
+                    <span className={styles.type}>{propertyTypeLabel(property.property_type)}</span>
+                    <span className={property.verification_status === "verified" ? styles.verified : styles.unverified}>
+                      {property.verification_status === "verified" ? "Verified listing" : "Not verified"}
+                    </span>
+                  </div>
+                  <h3><Link href={`/properties/${property.id}`}>{property.title}</Link></h3>
+                  <p className={styles.location}>{property.neighborhood}, {property.city}</p>
+                  <strong className={styles.rent}>{formatRent(property.monthly_rent_etb)}</strong>
+                  <p className={styles.meta}>{property.bedrooms} bed · {property.bathrooms} bath{property.size_sqm ? ` · ${property.size_sqm} m²` : ""}</p>
+                  <Link className={styles.detailsLink} href={`/properties/${property.id}`}>View details →</Link>
                 </div>
-                <h3><Link href={`/properties/${property.id}`}>{property.title}</Link></h3>
-                <p className={styles.location}>{property.neighborhood}, {property.city}</p>
-                <strong className={styles.rent}>{formatRent(property.monthly_rent_etb)}</strong>
-                <p className={styles.meta}>{property.bedrooms} bed · {property.bathrooms} bath{property.size_sqm ? ` · ${property.size_sqm} m²` : ""}</p>
-                <Link className={styles.detailsLink} href={`/properties/${property.id}`}>View details →</Link>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-    </main>
+              </article>
+            ))}
+          </div>
+        </section>
+      </main>
+    </DashboardShell>
   );
 }

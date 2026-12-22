@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import useRequireLogin from "@/hooks/useRequireLogin";
 import { fetchMyAccount } from "@/lib/accountService";
+import { navigationFor } from "@/lib/workspaceNavigation";
 import DashboardShell from "./dashboards/DashboardShell";
 import styles from "./dashboards/DashboardShell.module.css";
 
@@ -86,38 +87,4 @@ function destinationForRoles(roles) {
   if (roles.includes("advertiser")) return "/dashboard";
   if (roles.includes("tenant")) return "/tenant/dashboard";
   return "/onboarding";
-}
-
-function navigationFor(role, roles) {
-  if (role === "admin") {
-    return [
-      { href: "/admin/dashboard", label: "Overview", icon: "⌂" },
-      { href: "/admin/verifications", label: "Landlord verification", icon: "✓" },
-      { href: "/admin/fraud", label: "Fraud alerts", icon: "⚑" },
-      { href: "/admin/reports", label: "Tenant reports", icon: "▤" },
-      { href: "/properties", label: "Browse listings", icon: "⌕" },
-    ];
-  }
-  if (role === "tenant") {
-    const items = [
-      { href: "/tenant/dashboard", label: "Overview", icon: "⌂" },
-      { href: "/properties", label: "Browse properties", icon: "⌕" },
-      { href: "/tenant/reports", label: "My reports", icon: "⚑" },
-    ];
-    if (roles.includes("advertiser")) {
-      items.push({ href: "/my-properties", label: "My properties", icon: "▤" });
-    }
-    return items;
-  }
-
-  const items = [
-    { href: "/dashboard", label: "Overview", icon: "⌂" },
-    { href: "/my-properties", label: "My properties", icon: "▤" },
-    { href: "/verification", label: "Advertiser verification", icon: "✓" },
-    { href: "/properties", label: "Browse properties", icon: "⌕" },
-  ];
-  if (roles.includes("tenant")) {
-    items.splice(1, 0, { href: "/tenant/dashboard", label: "Tenant dashboard", icon: "⌕" });
-  }
-  return items;
 }

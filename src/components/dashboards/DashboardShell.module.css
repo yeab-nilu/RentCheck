@@ -15,6 +15,7 @@
 .advertiserTheme { --role-accent: #d9772d; --role-soft: #fff0e3; --role-ink: #87451d; }
 .tenantTheme { --role-accent: #23845c; --role-soft: #e6f5ed; --role-ink: #176b49; }
 .adminTheme { --role-accent: #3978bd; --role-soft: #e8f1fc; --role-ink: #285f9e; }
+.visitorTheme { --role-accent: #d9772d; --role-soft: #fff0e3; --role-ink: #87451d; }
 
 .sidebar {
   position: relative;
@@ -102,6 +103,7 @@
 .signOut span { margin-left: 9px; }
 .signOut:disabled { opacity: .7; cursor: wait; }
 .logoutError { color: #ffc2ba; font-size: 14px; line-height: 1.45; }
+.signIn { display: block; padding: 13px 10px; border-top: 1px solid #2a3852; color: #f0ad70; font-size: 15px; font-weight: 750; text-decoration: none; }
 
 .main {
   min-width: 0;
@@ -111,6 +113,7 @@
 }
 
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 22px; }
+.topbarSignIn { padding: 10px 14px; border-radius: 8px; background: var(--role-accent); color: #fff; font-size: 14px; font-weight: 750; text-decoration: none; white-space: nowrap; }
 .eyebrow { margin: 0 0 7px; color: #68778a; font-size: 13px; font-weight: 800; letter-spacing: 1.3px; }
 .topbar h1 { margin: 0; font-size: clamp(24px, 2.5vw, 30px); letter-spacing: -.6px; }
 .user { display: flex; align-items: center; gap: 11px; }
