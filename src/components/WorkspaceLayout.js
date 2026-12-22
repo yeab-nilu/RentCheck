@@ -13,9 +13,11 @@ const TITLES = {
   "/admin/verifications": "Landlord verification",
   "/admin/fraud": "Fraud alerts",
   "/admin/reports": "Tenant reports",
+  "/admin/chats": "Monitored chats",
   "/tenant/dashboard": "Tenant dashboard",
   "/tenant/reports": "My reports",
   "/dashboard": "Dashboard",
+  "/messages": "Messages",
   "/my-properties": "My properties",
   "/my-properties/new": "Add a property",
   "/verification": "Advertiser verification",
@@ -37,7 +39,10 @@ export default function WorkspaceLayout({ role, children }) {
     fetchMyAccount(user.id)
       .then((result) => {
         if (!active) return;
-        if (!result.roles.includes(role)) {
+        const hasRequiredRole = role === "participant"
+          ? !result.roles.includes("admin") && (result.roles.includes("tenant") || result.roles.includes("advertiser"))
+          : result.roles.includes(role);
+        if (!hasRequiredRole) {
           router.replace(destinationForRoles(result.roles));
           return;
         }
@@ -65,17 +70,24 @@ export default function WorkspaceLayout({ role, children }) {
   }
   if (!account) return null;
 
-  const roleLabel = role === "admin" ? "Administrator" : role === "tenant" ? "Tenant" : "Landlord / Advertiser";
-  const navItems = navigationFor(role, account.roles);
-  const title = TITLES[pathname] || (pathname.endsWith("/edit") ? "Edit property" : roleLabel);
+  const workspaceRole = role === "participant"
+    ? account.roles.includes("tenant") ? "tenant" : "advertiser"
+    : role;
+  const roleLabel = workspaceRole === "admin" ? "Administrator" : workspaceRole === "tenant" ? "Tenant" : "Landlord / Advertiser";
+  const navItems = navigationFor(workspaceRole, account.roles);
+  const title = TITLES[pathname]
+    || (pathname.startsWith("/messages/") ? "Messages" : null)
+    || (pathname.startsWith("/admin/chats/") ? "Monitored chats" : null)
+    || (pathname.endsWith("/edit") ? "Edit property" : roleLabel);
 
   return (
     <DashboardShell
       title={title}
-      eyebrow={role === "admin" ? "PLATFORM CONTROL CENTER" : "YOUR RENTCHECK SPACE"}
+      eyebrow={workspaceRole === "admin" ? "PLATFORM CONTROL CENTER" : "YOUR RENTCHECK SPACE"}
       profile={account.profile}
       roleLabel={roleLabel}
       navItems={navItems}
+      showWelcome={!pathname.startsWith("/messages") && !pathname.startsWith("/admin/chats")}
     >
       {children}
     </DashboardShell>

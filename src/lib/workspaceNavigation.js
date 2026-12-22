@@ -5,6 +5,7 @@ export function navigationFor(role, roles = []) {
       { href: "/admin/verifications", label: "Landlord verification", icon: "✓" },
       { href: "/admin/fraud", label: "Fraud alerts", icon: "⚑" },
       { href: "/admin/reports", label: "Tenant reports", icon: "▤" },
+      { href: "/admin/chats", label: "Monitored chats", icon: "✉" },
       { href: "/properties", label: "Browse listings", icon: "⌕" },
     ];
   }
@@ -12,6 +13,7 @@ export function navigationFor(role, roles = []) {
     const items = [
       { href: "/tenant/dashboard", label: "Overview", icon: "⌂" },
       { href: "/properties", label: "Browse properties", icon: "⌕" },
+      { href: "/messages", label: "Messages", icon: "✉" },
       { href: "/tenant/reports", label: "My reports", icon: "⚑" },
     ];
     if (roles.includes("advertiser")) {
@@ -23,6 +25,7 @@ export function navigationFor(role, roles = []) {
   const items = [
     { href: "/dashboard", label: "Overview", icon: "⌂" },
     { href: "/my-properties", label: "My properties", icon: "▤" },
+    { href: "/messages", label: "Messages", icon: "✉" },
     { href: "/verification", label: "Advertiser verification", icon: "✓" },
     { href: "/properties", label: "Browse properties", icon: "⌕" },
   ];

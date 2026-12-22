@@ -15,6 +15,7 @@ const migrationFiles = [
   "004_allow_browsing_published_properties.sql",
   "005_landlord_verification.sql",
   "011_require_verified_advertisers_for_public_listings.sql",
+  "012_monitored_property_chat.sql",
 ];
 
 export function readMigration(fileName) {

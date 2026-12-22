@@ -28,6 +28,9 @@
 .description { color:#52617a; line-height:1.8; white-space:pre-wrap; }
 .sidebar { display:grid; gap:16px; }
 .notice { color:#68758a; font-size:13px; line-height:1.65; margin:0 0 15px; }
+.messageAdvertiser { width:100%; padding:12px 15px; border:0; border-radius:8px; background:#2f8a62; color:#fff; cursor:pointer; font:inherit; font-size:14px; font-weight:750; }
+.messageAdvertiser:disabled { opacity:.65; cursor:wait; }
+.messageError { margin:12px 0 0; color:#b42318; font-size:13px; line-height:1.5; }
 .statusLine { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid #edf0ed; font-size:13px; }
 .statusLine span { color:#68758a; }
 .statusLine strong { text-align:right; color:#253550; }

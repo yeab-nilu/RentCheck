@@ -1,20 +1,91 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { fetchPriceInsight, fetchPublishedProperty } from "@/lib/propertyService";
+import { fetchMyAccount } from "@/lib/accountService";
+import { startPropertyConversation } from "@/lib/propertyChatService";
+import { supabase } from "@/lib/supabaseClient";
 import { formatRent, propertyTypeLabel } from "@/lib/propertyOptions";
 import styles from "./PropertyDetails.module.css";
 
 export default function PropertyDetails() {
   const params = useParams();
+  const router = useRouter();
   const propertyId = params.id;
   const [property, setProperty] = useState(null);
   const [insight, setInsight] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activePhoto, setActivePhoto] = useState(0);
+  const [messageState, setMessageState] = useState("checking");
+  const [messageError, setMessageError] = useState("");
+  const [isStartingConversation, setIsStartingConversation] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let authChangeTimer;
+    async function checkAccount(session) {
+      if (!session) {
+        if (active) setMessageState("guest");
+        return;
+      }
+      try {
+        const account = await fetchMyAccount(session.user.id);
+        if (active) {
+          setMessageState(
+            account.roles.includes("tenant") && !account.roles.includes("admin") ? "tenant" : "other"
+          );
+        }
+      } catch (accountError) {
+        if (active) {
+          setMessageState("error");
+          setMessageError(accountError.message || "Could not check your account permissions.");
+        }
+      }
+    }
+
+    supabase.auth.getSession()
+      .then(({ data, error: sessionError }) => {
+        if (sessionError) throw sessionError;
+        return checkAccount(data.session);
+      })
+      .catch((sessionError) => {
+        if (active) {
+          setMessageState("error");
+          setMessageError(sessionError.message || "Could not check your sign-in status.");
+        }
+      });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      clearTimeout(authChangeTimer);
+      authChangeTimer = setTimeout(() => checkAccount(session), 0);
+    });
+    return () => {
+      active = false;
+      clearTimeout(authChangeTimer);
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  async function handleStartConversation() {
+    if (messageState === "guest") {
+      router.push("/login");
+      return;
+    }
+    if (messageState !== "tenant" || isStartingConversation) return;
+    setIsStartingConversation(true);
+    setMessageError("");
+    try {
+      const conversationId = await startPropertyConversation(property.id);
+      router.push(`/messages/${conversationId}`);
+    } catch (startError) {
+      setMessageError(startError.message || "Could not start a conversation.");
+    } finally {
+      setIsStartingConversation(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -98,6 +169,28 @@ export default function PropertyDetails() {
         </section>
 
         <aside className={styles.sidebar}>
+          <div className={styles.infoCard}>
+            <h2>Contact advertiser</h2>
+            <p className={styles.notice}>
+              RentCheck administrators may review messages for safety and support. Do not send payment details or personal documents in chat.
+            </p>
+            {messageState === "tenant" || messageState === "guest" ? (
+              <button
+                type="button"
+                className={styles.messageAdvertiser}
+                onClick={handleStartConversation}
+                disabled={isStartingConversation || messageState === "checking"}
+              >
+                {isStartingConversation ? "Opening conversation..." : messageState === "guest" ? "Log in to message" : "Message advertiser"}
+              </button>
+            ) : messageState === "checking" ? (
+              <p className={styles.notice}>Checking your account...</p>
+            ) : messageState === "other" ? (
+              <p className={styles.notice}>A renter account is required to message an advertiser.</p>
+            ) : null}
+            {messageError && <p className={styles.messageError} role="alert">{messageError}</p>}
+          </div>
+
           <div className={styles.infoCard}>
             <h2>RentCheck information</h2>
             <p className={styles.notice}>Concerned about this listing? <Link href={`/tenant/reports?propertyId=${property.id}`}>Submit a report</Link>.</p>
