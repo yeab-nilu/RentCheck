@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { fetchPriceInsight, fetchPublishedProperty } from "@/lib/propertyService";
+import { fetchAdvertiserInfo, fetchPriceInsight, fetchPublishedProperty } from "@/lib/propertyService";
+import { fetchSavedPropertyIds } from "@/lib/savedPropertyService";
+import SavePropertyButton from "./SavePropertyButton";
 import { startPropertyConversation } from "@/lib/propertyChatService";
 import useAccountIdentity from "@/hooks/useAccountIdentity";
 import BackButton from "./BackButton";
-import { formatRent, propertyTypeLabel } from "@/lib/propertyOptions";
+import { amenityLabel, formatRent, propertyTypeLabel } from "@/lib/propertyOptions";
 import styles from "./PropertyDetails.module.css";
 
 export default function PropertyDetails() {
@@ -22,6 +24,8 @@ export default function PropertyDetails() {
   const identity = useAccountIdentity();
   const [messageError, setMessageError] = useState("");
   const [isStartingConversation, setIsStartingConversation] = useState(false);
+  const [advertiser, setAdvertiser] = useState(null);
+  const [isSaved, setIsSaved] = useState(false);
 
   // No login prompt on property pages: guests simply see that messaging
   // needs a renter account, and a remembered account is shown as-is when
@@ -66,6 +70,7 @@ export default function PropertyDetails() {
           return;
         }
         const priceResult = await fetchPriceInsight(propertyId).catch(() => null);
+        fetchAdvertiserInfo(propertyId).then((info) => { if (!cancelled) setAdvertiser(info); }).catch(() => {});
         if (!cancelled) {
           setProperty(result);
           setInsight(priceResult);
@@ -79,6 +84,14 @@ export default function PropertyDetails() {
     if (propertyId) load();
     return () => { cancelled = true; };
   }, [propertyId]);
+
+  const canSave = identity.hasSession && roles.includes("tenant");
+  useEffect(() => {
+    if (!canSave || !propertyId) return;
+    fetchSavedPropertyIds()
+      .then((ids) => setIsSaved(ids.has(propertyId)))
+      .catch(() => {});
+  }, [canSave, propertyId]);
 
   if (loading) return <main className={styles.state}>Loading property...</main>;
   if (error || !property) return <main className={styles.state}><p>{error || "Property not found."}</p><Link href="/properties">Browse properties</Link></main>;
@@ -140,10 +153,44 @@ export default function PropertyDetails() {
             </div>
             <h2>About this property</h2>
             <p className={styles.description}>{property.description}</p>
+            <h2>Amenities</h2>
+            {property.amenities?.length > 0 ? (
+              <ul className={styles.amenities}>
+                {property.amenities.map((amenity) => <li key={amenity}>{amenityLabel(amenity)}</li>)}
+              </ul>
+            ) : (
+              <p className={styles.description}>The advertiser has not listed amenities for this property.</p>
+            )}
           </div>
         </section>
 
         <aside className={styles.sidebar}>
+          <div className={styles.infoCard}>
+            <h2>Advertiser</h2>
+            {advertiser ? (
+              <>
+                <div className={styles.statusLine}><span>Name</span><strong>{advertiser.display_name}</strong></div>
+                {advertiser.advertiser_type && (
+                  <div className={styles.statusLine}><span>Type</span><strong>{advertiser.advertiser_type === "owner" ? "Property owner" : "Agent"}</strong></div>
+                )}
+                <div className={styles.statusLine}>
+                  <span>Identity</span>
+                  <strong>{advertiser.identity_verified ? "✓ Verified advertiser" : "Not verified"}</strong>
+                </div>
+              </>
+            ) : (
+              <p className={styles.notice}>Advertiser information is unavailable for this listing.</p>
+            )}
+            {canSave && (
+              <SavePropertyButton
+                tenantId={identity.user.id}
+                propertyId={property.id}
+                initialSaved={isSaved}
+                className={styles.saveButton}
+              />
+            )}
+          </div>
+
           <div className={styles.infoCard}>
             <h2>Contact advertiser</h2>
             <p className={styles.notice}>

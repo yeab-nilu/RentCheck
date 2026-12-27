@@ -32,10 +32,12 @@ export default function TenantDashboard() {
     <div className={styles.sectionTitle}><div><p>YOUR RENTAL SEARCH</p><h2>Find a place with confidence</h2></div></div>
     <div className={styles.cards}>
       <article className={styles.card}><h3>Browse rental properties</h3><p>Explore available listings, compare rent and location, and review the information provided by advertisers.</p><Link className={styles.action} href="/properties">Explore properties →</Link></article>
+      <article className={styles.card}><h3>Saved properties</h3><p>Your shortlist of homes you saved while browsing, ready to compare and revisit.</p><Link className={styles.action} href="/tenant/saved">View saved →</Link></article>
+      <article className={styles.card}><h3>Messages</h3><p>Conversations with advertisers, each kept with the property it is about.</p><Link className={styles.action} href="/messages">Open messages →</Link></article>
       <article className={styles.card}><h3>Report a suspicious listing</h3><p>Submit a report with details and optional evidence, then track the review status from your account.</p><Link className={styles.action} href="/tenant/reports">My reports →</Link></article>
-      <article className={styles.card}><h3>Check before you commit</h3><p>Look for verification details, review property photos carefully, and avoid sending money before confirming a listing.</p><Link className={styles.secondary} href="/properties">View available listings →</Link></article>
+      <article className={styles.card}><h3>Rental safety</h3><p>Look for verification details, review property photos carefully, and avoid sending money before confirming a listing.</p><Link className={styles.secondary} href="/tenant/safety">Read safety guidance →</Link></article>
     </div>
     <div className={styles.sectionTitle}><div><p>ACCOUNT</p><h2>Your profile</h2></div></div>
-    <article className={styles.card}><h3>{profile.full_name || "RentCheck tenant"}</h3><p>Your account is registered with phone number {profile.phone || "not available"}. Keep your contact details secure and never share your login verification code.</p></article>
+    <article className={styles.card}><h3>{profile.full_name || "RentCheck tenant"}</h3><p>Your account is registered with phone number {profile.phone || "not available"}. Keep your contact details secure and never share your login verification code.</p><Link className={styles.action} href="/tenant/profile">Edit profile →</Link></article>
   </main>;
 }

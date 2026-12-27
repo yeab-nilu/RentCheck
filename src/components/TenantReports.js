@@ -10,7 +10,7 @@ export default function TenantReports() {
   const { user, isCheckingLogin } = useRequireLogin();
   const [accountReady, setAccountReady] = useState(false);
   const [propertyId, setPropertyId] = useState("");
-  const [category, setCategory] = useState("fake_listing");
+  const [category, setCategory] = useState("fake_photos");
   const [description, setDescription] = useState("");
   const [files, setFiles] = useState([]);
   const [reports, setReports] = useState([]);

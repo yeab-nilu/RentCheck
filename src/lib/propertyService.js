@@ -1,6 +1,7 @@
 import { supabase } from "./supabaseClient";
 import { prepareImageForUpload } from "./prepareImageForUpload";
 import { calculateDifferenceHash } from "./imageHash";
+import { propertySortOrder } from "./propertyOptions";
 
 const PHOTO_BUCKET = "property-photos";
 
@@ -34,6 +35,7 @@ export async function createPropertyListing({ userId, form, photos, onProgress =
       bathrooms: Number(form.bathrooms),
       size_sqm: form.sizeSqm === "" ? null : Number(form.sizeSqm),
       furnished: form.furnished,
+      amenities: form.amenities || [],
     })
     .select("id")
     .single();
@@ -103,12 +105,11 @@ export async function fetchPublishedProperties(filters = {}) {
   let query = supabase
     .from("properties")
     .select(`id, title, description, property_type, city, neighborhood,
-             monthly_rent_etb, bedrooms, bathrooms, size_sqm, furnished,
+             monthly_rent_etb, bedrooms, bathrooms, size_sqm, furnished, amenities,
              listing_status, availability_status, verification_status, created_at,
              property_photos (storage_path, sort_order)`)
     .eq("listing_status", "active")
-    .eq("availability_status", "available")
-    .order("created_at", { ascending: false });
+    .eq("availability_status", "available");
 
   if (filters.city?.trim()) query = query.ilike("city", `%${filters.city.trim()}%`);
   if (filters.neighborhood?.trim()) query = query.ilike("neighborhood", `%${filters.neighborhood.trim()}%`);
@@ -116,6 +117,9 @@ export async function fetchPublishedProperties(filters = {}) {
   if (filters.minRent !== "" && filters.minRent != null) query = query.gte("monthly_rent_etb", Number(filters.minRent));
   if (filters.maxRent !== "" && filters.maxRent != null) query = query.lte("monthly_rent_etb", Number(filters.maxRent));
   if (filters.bedrooms !== "" && filters.bedrooms != null) query = query.eq("bedrooms", Number(filters.bedrooms));
+
+  const sort = propertySortOrder(filters.sort);
+  query = query.order(sort.column, { ascending: sort.ascending });
 
   const { data, error } = await query;
   if (error) throw error;
@@ -134,7 +138,7 @@ export async function fetchPublishedProperty(propertyId) {
   const { data, error } = await supabase
     .from("properties")
     .select(`id, title, description, property_type, city, neighborhood,
-             monthly_rent_etb, bedrooms, bathrooms, size_sqm, furnished,
+             monthly_rent_etb, bedrooms, bathrooms, size_sqm, furnished, amenities,
              availability_status, verification_status, created_at,
              property_photos (id, storage_path, sort_order)`)
     .eq("id", propertyId)
@@ -178,6 +182,7 @@ export async function updateMyProperty(propertyId, form) {
       bathrooms: Number(form.bathrooms),
       size_sqm: form.sizeSqm === "" ? null : Number(form.sizeSqm),
       furnished: form.furnished,
+      amenities: form.amenities || [],
       availability_status: form.availabilityStatus,
       updated_at: new Date().toISOString(),
     })
@@ -199,4 +204,14 @@ export async function setPropertyAvailability(propertyId, availabilityStatus) {
 export async function publishMyProperty(propertyId) {
   const { error } = await supabase.rpc("publish_property", { p_property_id: propertyId });
   if (error) throw error;
+}
+
+// Who advertises a published property, and whether their identity is
+// verified. The database function never exposes phone numbers.
+export async function fetchAdvertiserInfo(propertyId) {
+  const { data, error } = await supabase.rpc("public_advertiser_info", {
+    p_property_id: propertyId,
+  });
+  if (error) throw error;
+  return data?.[0] || null;
 }

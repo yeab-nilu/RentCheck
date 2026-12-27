@@ -233,3 +233,8 @@
   .header { align-items: flex-start; }
   .accountLink, .backLink { padding: 8px 11px; font-size: 13px; }
 }
+.amenities { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 10px 0 4px; padding: 0; }
+.amenities li { border: 1px solid #e2d5c3; background: #fff8ef; color: #7a4a12; border-radius: 999px; padding: 5px 11px; font-size: 13px; font-weight: 700; }
+.saveButton { margin-top: 14px; width: 100%; border: 1px solid var(--brand-accent); background: transparent; color: var(--brand-navy); border-radius: 10px; padding: 11px 14px; font: inherit; font-weight: 800; cursor: pointer; }
+.saveButton[aria-pressed="true"] { background: var(--brand-accent); color: var(--brand-navy); }
+.saveButton:disabled { opacity: .6; cursor: wait; }

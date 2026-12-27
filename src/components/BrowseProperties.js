@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchPublishedProperties } from "@/lib/propertyService";
-import { PROPERTY_TYPES, formatRent, propertyTypeLabel } from "@/lib/propertyOptions";
+import { PROPERTY_SORTS, PROPERTY_TYPES, amenityLabel, formatRent, propertyTypeLabel } from "@/lib/propertyOptions";
+import { fetchSavedPropertyIds } from "@/lib/savedPropertyService";
+import SavePropertyButton from "./SavePropertyButton";
 import useAccountIdentity from "@/hooks/useAccountIdentity";
 import { navigationFor } from "@/lib/workspaceNavigation";
 import DashboardShell from "./dashboards/DashboardShell";
@@ -16,6 +18,7 @@ const EMPTY_FILTERS = {
   minRent: "",
   maxRent: "",
   bedrooms: "",
+  sort: "newest",
 };
 
 export default function BrowseProperties() {
@@ -24,6 +27,7 @@ export default function BrowseProperties() {
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [savedIds, setSavedIds] = useState(new Set());
 
   function updateField(event) {
     setFilters((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -41,6 +45,12 @@ export default function BrowseProperties() {
       setLoading(false);
     }
   }
+
+  const canSave = identity.hasSession && (identity.account?.roles || []).includes("tenant");
+  useEffect(() => {
+    if (!canSave) return;
+    fetchSavedPropertyIds().then(setSavedIds).catch(() => {});
+  }, [canSave]);
 
   useEffect(() => {
     loadProperties(EMPTY_FILTERS);
@@ -135,6 +145,11 @@ export default function BrowseProperties() {
             <label>Maximum rent (ETB)
               <input name="maxRent" type="number" min="0" value={filters.maxRent} onChange={updateField} placeholder="No maximum" />
             </label>
+            <label>Sort by
+              <select name="sort" value={filters.sort} onChange={updateField}>
+                {PROPERTY_SORTS.map((sort) => <option key={sort.value} value={sort.value}>{sort.label}</option>)}
+              </select>
+            </label>
           </div>
           <div className={styles.filterActions}>
             <button type="submit" disabled={loading}>{loading ? "Searching..." : "Search properties"}</button>
@@ -177,7 +192,20 @@ export default function BrowseProperties() {
                   <p className={styles.location}>{property.neighborhood}, {property.city}</p>
                   <strong className={styles.rent}>{formatRent(property.monthly_rent_etb)}</strong>
                   <p className={styles.meta}>{property.bedrooms} bed · {property.bathrooms} bath{property.size_sqm ? ` · ${property.size_sqm} m²` : ""}</p>
-                  <Link className={styles.detailsLink} href={`/properties/${property.id}`}>View details →</Link>
+                  {property.amenities?.length > 0 && (
+                    <p className={styles.meta}>{property.amenities.slice(0, 3).map(amenityLabel).join(" · ")}</p>
+                  )}
+                  <div className={styles.cardActions}>
+                    <Link className={styles.detailsLink} href={`/properties/${property.id}`}>View details →</Link>
+                    {canSave && (
+                      <SavePropertyButton
+                        tenantId={identity.user.id}
+                        propertyId={property.id}
+                        initialSaved={savedIds.has(property.id)}
+                        className={styles.saveButton}
+                      />
+                    )}
+                  </div>
                 </div>
               </article>
             ))}

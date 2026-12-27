@@ -8,11 +8,12 @@ import { createPropertyListing } from "@/lib/propertyService";
 import { validatePropertyForm } from "@/lib/validatePropertyForm";
 import { PROPERTY_TYPES, SUGGESTED_CITIES } from "@/lib/propertyOptions";
 import PhotoPicker from "./PhotoPicker";
+import AmenitiesPicker from "./AmenitiesPicker";
 import styles from "./AddPropertyForm.module.css";
 
 const EMPTY_FORM = {
   title: "", propertyType: "", city: "Addis Ababa", neighborhood: "",
-  monthlyRent: "", bedrooms: "", bathrooms: "", sizeSqm: "", furnished: false, description: "",
+  monthlyRent: "", bedrooms: "", bathrooms: "", sizeSqm: "", furnished: false, amenities: [], description: "",
 };
 
 // The page where an advertiser adds a rental property with photos.
@@ -113,6 +114,7 @@ export default function AddPropertyForm() {
           <input type="checkbox" checked={form.furnished} onChange={setField("furnished")} />
           Furnished
         </label>
+        <AmenitiesPicker styles={styles} value={form.amenities} onChange={(amenities) => setForm({ ...form, amenities })} />
 
         <label className={styles.label} htmlFor="description">Description</label>
         <textarea id="description" className={styles.textarea} value={form.description}

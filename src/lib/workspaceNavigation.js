@@ -13,8 +13,11 @@ export function navigationFor(role, roles = []) {
     const items = [
       { href: "/tenant/dashboard", label: "Overview", icon: "⌂" },
       { href: "/properties", label: "Browse properties", icon: "⌕" },
+      { href: "/tenant/saved", label: "Saved properties", icon: "♥" },
       { href: "/messages", label: "Messages", icon: "✉" },
       { href: "/tenant/reports", label: "My reports", icon: "⚑" },
+      { href: "/tenant/profile", label: "My profile", icon: "◉" },
+      { href: "/tenant/safety", label: "Rental safety", icon: "✓" },
     ];
     if (roles.includes("advertiser")) {
       items.push({ href: "/my-properties", label: "My properties", icon: "▤" });

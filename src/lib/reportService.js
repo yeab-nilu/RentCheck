@@ -1,14 +1,6 @@
 import { supabase } from "@/lib/supabaseClient";
 
-export const REPORT_REASONS = [
-  { value: "fake_listing", label: "Fake or non-existent property" },
-  { value: "duplicate_listing", label: "Duplicate listing or reused photos" },
-  { value: "ownership_concern", label: "Unclear ownership or authorization" },
-  { value: "misleading_information", label: "Incorrect or misleading details" },
-  { value: "suspicious_payment", label: "Suspicious deposit or payment request" },
-  { value: "harassment_or_safety", label: "Harassment or safety concern" },
-  { value: "other", label: "Other concern" },
-];
+export { REPORT_REASONS } from "./reportReasons";
 
 export async function submitPropertyReport({ propertyId, category, description, files = [] }) {
   const { data: reportId, error } = await supabase.rpc("submit_property_report", {

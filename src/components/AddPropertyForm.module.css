@@ -16,3 +16,6 @@
 .error { margin: 12px 0 0; color: var(--error); font-size: 0.95rem; }
 .progress { margin: 12px 0 0; color: var(--muted); text-align: center; }
 .back { display: inline-block; margin-bottom: 12px; }
+.amenitiesFieldset { border: 1px solid #d9dee8; border-radius: 12px; margin-top: 16px; padding: 4px 14px 14px; }
+.amenitiesGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2px 16px; }
+.amenitiesGrid .checkboxRow { margin-top: 8px; }

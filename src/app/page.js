@@ -1,6 +1,7 @@
-import { redirect } from "next/navigation";
+import LoginFlow from "@/components/LoginFlow";
 
-// The first page is the login page. The marketing home page lives at /home.
+// The first page is the login page itself, shown right at "/".
+// The marketing home page lives at /home.
 export default function RootPage() {
-  redirect("/login");
+  return <LoginFlow />;
 }

@@ -43,6 +43,39 @@ export const VERIFICATION_LABELS = {
   flagged: "Under review",
 };
 
+export const AMENITIES = [
+  { value: "parking", label: "Parking" },
+  { value: "security_guard", label: "Security guard" },
+  { value: "generator", label: "Generator" },
+  { value: "water_supply", label: "Reliable water supply" },
+  { value: "elevator", label: "Elevator" },
+  { value: "balcony", label: "Balcony" },
+  { value: "garden", label: "Garden" },
+  { value: "internet", label: "Internet" },
+  { value: "kitchen", label: "Kitchen" },
+  { value: "laundry", label: "Laundry" },
+  { value: "air_conditioning", label: "Air conditioning" },
+  { value: "furnished_kitchen", label: "Furnished kitchen" },
+];
+
+export function amenityLabel(value) {
+  return AMENITIES.find((amenity) => amenity.value === value)?.label ?? value;
+}
+
+export const PROPERTY_SORTS = [
+  { value: "newest", label: "Newest first" },
+  { value: "price_low", label: "Price: low to high" },
+  { value: "price_high", label: "Price: high to low" },
+];
+
+// Maps a sort choice to the database column/direction. Unknown values
+// fall back to newest, so a bad query parameter can never break search.
+export function propertySortOrder(sort) {
+  if (sort === "price_low") return { column: "monthly_rent_etb", ascending: true };
+  if (sort === "price_high") return { column: "monthly_rent_etb", ascending: false };
+  return { column: "created_at", ascending: false };
+}
+
 export function propertyTypeLabel(value) {
   return PROPERTY_TYPES.find((type) => type.value === value)?.label ?? value;
 }
