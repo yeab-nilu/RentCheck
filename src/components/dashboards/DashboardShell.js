@@ -9,7 +9,7 @@ import BackButton from "../BackButton";
 import styles from "./DashboardShell.module.css";
 
 export default function DashboardShell({
-  title, eyebrow, profile, roleLabel, navItems, children, showWelcome = true, isAuthenticated = true, hideLoginPrompts = false, hasSession = true,
+  title, eyebrow, profile, roleLabel, navItems, children, showWelcome = true, isAuthenticated = true, hideLoginPrompts = false, hasSession = true, dashboardHref = "/dashboard",
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -50,7 +50,7 @@ export default function DashboardShell({
         {hideLoginPrompts && isGuest ? (
           <BackButton className={`${styles.brand} ${styles.brandButton}`} fallbackHref="/login"><span className={styles.brandMark}>R</span><span>Rent<span className={styles.accent}>Check</span></span></BackButton>
         ) : (
-          <Link href={isGuest ? "/login" : "/dashboard"} className={styles.brand}><span className={styles.brandMark}>R</span><span>Rent<span className={styles.accent}>Check</span></span></Link>
+          <Link href={isGuest ? "/login" : dashboardHref} className={styles.brand}><span className={styles.brandMark}>R</span><span>Rent<span className={styles.accent}>Check</span></span></Link>
         )}
         <p className={styles.navCaption}>{isGuest ? "RENTCHECK" : "WORKSPACE"}</p>
         <nav className={styles.nav} aria-label="Workspace navigation">

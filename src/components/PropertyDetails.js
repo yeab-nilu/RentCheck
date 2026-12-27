@@ -8,7 +8,7 @@ import { fetchSavedPropertyIds } from "@/lib/savedPropertyService";
 import SavePropertyButton from "./SavePropertyButton";
 import { startPropertyConversation } from "@/lib/propertyChatService";
 import useAccountIdentity from "@/hooks/useAccountIdentity";
-import BackButton from "./BackButton";
+import { dashboardPathFor } from "@/lib/roleDashboard";
 import { amenityLabel, formatRent, propertyTypeLabel } from "@/lib/propertyOptions";
 import styles from "./PropertyDetails.module.css";
 
@@ -104,12 +104,12 @@ export default function PropertyDetails() {
         <Link href="/properties" className={styles.brand}>Rent<span>Check</span></Link>
         <div className={styles.headerActions}>
           {identity.status === "authenticated" && (
-            <Link href="/dashboard" className={styles.accountLink}>
+            <Link href={dashboardPathFor(identity.account)} className={styles.accountLink}>
               <span className={styles.avatar} aria-hidden="true">{(accountFirstName || "R").charAt(0).toUpperCase()}</span>
               {accountFirstName || "My dashboard"}
             </Link>
           )}
-          <BackButton className={styles.backLink} fallbackHref="/properties">← Back</BackButton>
+          <Link href={dashboardPathFor(identity.account)} className={styles.backLink}>← Back to dashboard</Link>
         </div>
       </header>
 

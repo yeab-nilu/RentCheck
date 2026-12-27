@@ -6,6 +6,7 @@ import useRequireLogin from "@/hooks/useRequireLogin";
 import { fetchMyAccount } from "@/lib/accountService";
 import { rememberLoggedInAccount } from "@/lib/accountFallback";
 import { navigationFor } from "@/lib/workspaceNavigation";
+import { pathForRole } from "@/lib/roleDashboard";
 import DashboardShell from "./dashboards/DashboardShell";
 import styles from "./dashboards/DashboardShell.module.css";
 
@@ -99,6 +100,7 @@ export default function WorkspaceLayout({ role, children }) {
       roleLabel={roleLabel}
       navItems={navItems}
       showWelcome={!pathname.startsWith("/messages") && !pathname.startsWith("/admin/chats")}
+      dashboardHref={pathForRole(workspaceRole)}
     >
       {children}
     </DashboardShell>

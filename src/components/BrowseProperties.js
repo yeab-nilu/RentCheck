@@ -8,6 +8,7 @@ import { fetchSavedPropertyIds } from "@/lib/savedPropertyService";
 import SavePropertyButton from "./SavePropertyButton";
 import useAccountIdentity from "@/hooks/useAccountIdentity";
 import { navigationFor } from "@/lib/workspaceNavigation";
+import { dashboardPathFor } from "@/lib/roleDashboard";
 import DashboardShell from "./dashboards/DashboardShell";
 import styles from "./BrowseProperties.module.css";
 
@@ -110,6 +111,7 @@ export default function BrowseProperties() {
       isAuthenticated={isAuthenticated}
       hideLoginPrompts
       hasSession={identity.hasSession}
+      dashboardHref={dashboardPathFor(identity.account)}
     >
       <main className={styles.page}>
         {identity.error && <p className={styles.error} role="alert">{identity.error}</p>}
