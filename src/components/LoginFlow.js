@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase, supabaseIsConfigured } from "@/lib/supabaseClient";
 import { normalizeEthiopianPhone } from "@/lib/ethiopianPhone";
 import { clearRememberedAccount } from "@/lib/accountFallback";
+import { safeNextPath } from "@/lib/loginRedirect";
 import PhoneNumberForm from "./PhoneNumberForm";
 import OtpCodeForm from "./OtpCodeForm";
 import styles from "./LoginForms.module.css";
@@ -33,7 +34,9 @@ export default function LoginFlow() {
     supabase.auth.getSession()
       .then(({ data }) => {
         if (!active) return;
-        if (data.session) router.replace("/dashboard");
+        if (data.session) {
+          router.replace(safeNextPath(new URLSearchParams(window.location.search).get("next")));
+        }
         else setIsCheckingSession(false);
       })
       .catch(() => {
@@ -89,7 +92,9 @@ export default function LoginFlow() {
     // A fresh login replaces any earlier remembered account; the
     // dashboard records this account as the new fallback.
     clearRememberedAccount();
-    router.push("/dashboard"); // the dashboard sends new users on to onboarding
+    // Back to where they were headed (the dashboard sends new users
+    // on to onboarding).
+    router.push(safeNextPath(new URLSearchParams(window.location.search).get("next")));
   }
 
   function handleChangeNumber() {
@@ -102,7 +107,6 @@ export default function LoginFlow() {
     <main className={styles.page}>
       <header className={styles.header}>
         <Link href="/home" className={styles.brand}>Rent<span>Check</span></Link>
-        <Link href="/properties" className={styles.browseLink}>Browse properties</Link>
       </header>
 
       <div className={styles.layout}>

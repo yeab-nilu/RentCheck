@@ -1,4 +1,5 @@
 import BrowseProperties from "@/components/BrowseProperties";
+import RequireLogin from "@/components/RequireLogin";
 
 export const metadata = {
   title: "Find rental properties | RentCheck",
@@ -6,5 +7,9 @@ export const metadata = {
 };
 
 export default function PropertiesPage() {
-  return <BrowseProperties />;
+  return (
+    <RequireLogin>
+      <BrowseProperties />
+    </RequireLogin>
+  );
 }
