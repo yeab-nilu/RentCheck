@@ -6,6 +6,7 @@ import Link from "next/link";
 import { fetchPriceInsight, fetchPublishedProperty } from "@/lib/propertyService";
 import { startPropertyConversation } from "@/lib/propertyChatService";
 import useAccountIdentity from "@/hooks/useAccountIdentity";
+import BackButton from "./BackButton";
 import { formatRent, propertyTypeLabel } from "@/lib/propertyOptions";
 import styles from "./PropertyDetails.module.css";
 
@@ -87,7 +88,7 @@ export default function PropertyDetails() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <Link href="/" className={styles.brand}>Rent<span>Check</span></Link>
+        <Link href="/properties" className={styles.brand}>Rent<span>Check</span></Link>
         <div className={styles.headerActions}>
           {identity.status === "authenticated" && (
             <Link href="/dashboard" className={styles.accountLink}>
@@ -95,7 +96,7 @@ export default function PropertyDetails() {
               {accountFirstName || "My dashboard"}
             </Link>
           )}
-          <Link href="/properties" className={styles.backLink}>← Back to properties</Link>
+          <BackButton className={styles.backLink} fallbackHref="/properties">← Back</BackButton>
         </div>
       </header>
 

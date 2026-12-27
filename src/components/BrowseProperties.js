@@ -86,7 +86,6 @@ export default function BrowseProperties() {
           { href: "/properties", label: "Browse properties", icon: "⌕" },
         ]
       : [
-          { href: "/", label: "Home", icon: "⌂" },
           { href: "/properties", label: "Browse properties", icon: "⌕" },
         ];
 

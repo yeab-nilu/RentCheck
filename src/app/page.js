@@ -1,5 +1,6 @@
-import HomePage from "@/components/HomePage";
+import { redirect } from "next/navigation";
 
-export default function Home() {
-  return <HomePage />;
+// The first page is the login page. The marketing home page lives at /home.
+export default function RootPage() {
+  redirect("/login");
 }

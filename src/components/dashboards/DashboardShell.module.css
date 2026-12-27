@@ -54,6 +54,8 @@
 }
 
 .accent { color: var(--role-accent); }
+.brandButton { border: 0; background: none; cursor: pointer; font: inherit; text-align: left; }
+.helpBack { padding: 0; border: 0; background: none; color: var(--role-accent); font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }
 .navCaption { padding: 0 12px; color: #aab5c7; font-size: 12px; font-weight: 700; letter-spacing: 1.4px; }
 .nav { display: grid; gap: 7px; }
 

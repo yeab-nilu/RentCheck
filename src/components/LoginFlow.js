@@ -101,7 +101,7 @@ export default function LoginFlow() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <Link href="/" className={styles.brand}>Rent<span>Check</span></Link>
+        <Link href="/home" className={styles.brand}>Rent<span>Check</span></Link>
         <Link href="/properties" className={styles.browseLink}>Browse properties</Link>
       </header>
 

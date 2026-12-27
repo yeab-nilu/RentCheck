@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { clearRememberedAccount } from "@/lib/accountFallback";
 import { supabase } from "@/lib/supabaseClient";
+import BackButton from "../BackButton";
 import styles from "./DashboardShell.module.css";
 
 export default function DashboardShell({
@@ -36,7 +37,7 @@ export default function DashboardShell({
         if (error) throw error;
       }
       clearRememberedAccount();
-      router.replace(hasSession ? "/login" : "/");
+      router.replace("/login");
     } catch (error) {
       setLogoutError(error.message || "Could not sign out. Please try again.");
       setIsSigningOut(false);
@@ -46,7 +47,11 @@ export default function DashboardShell({
   return (
     <div className={`${styles.shell} ${roleTheme}`} data-role={roleLabel}>
       <aside className={styles.sidebar}>
-        <Link href={isGuest ? "/" : "/dashboard"} className={styles.brand}><span className={styles.brandMark}>R</span><span>Rent<span className={styles.accent}>Check</span></span></Link>
+        {hideLoginPrompts && isGuest ? (
+          <BackButton className={`${styles.brand} ${styles.brandButton}`} fallbackHref="/login"><span className={styles.brandMark}>R</span><span>Rent<span className={styles.accent}>Check</span></span></BackButton>
+        ) : (
+          <Link href={isGuest ? "/login" : "/dashboard"} className={styles.brand}><span className={styles.brandMark}>R</span><span>Rent<span className={styles.accent}>Check</span></span></Link>
+        )}
         <p className={styles.navCaption}>{isGuest ? "RENTCHECK" : "WORKSPACE"}</p>
         <nav className={styles.nav} aria-label="Workspace navigation">
           {navItems.map((item) => {
@@ -67,7 +72,11 @@ export default function DashboardShell({
           <div className={styles.helpCard}>
             <strong>{helpTitle(roleLabel)}</strong>
             <p>{helpMessage(roleLabel)}</p>
-            <Link href={hideLoginPrompts && isGuest ? "/" : helpHref(roleLabel)}>{hideLoginPrompts && isGuest ? "Back to home" : helpLink(roleLabel)} →</Link>
+            {hideLoginPrompts && isGuest ? (
+              <BackButton className={styles.helpBack} fallbackHref="/login">← Back</BackButton>
+            ) : (
+              <Link href={helpHref(roleLabel)}>{helpLink(roleLabel)} →</Link>
+            )}
           </div>
           {isGuest ? (
             hideLoginPrompts ? null : <Link className={styles.signIn} href="/login">Log in / Register</Link>

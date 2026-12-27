@@ -12,7 +12,7 @@ export default function HomePage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <Link href="/" className={styles.brand}>Rent<span>Check</span></Link>
+        <Link href="/home" className={styles.brand}>Rent<span>Check</span></Link>
         {identity.status === "checking" ? (
           <span className={styles.loginLink} aria-hidden="true">&nbsp;</span>
         ) : isAuthenticated ? (
