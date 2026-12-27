@@ -99,35 +99,57 @@ export function photoPublicUrl(storagePath) {
 }
 
 
+// Migration 013 adds the amenities column. Until it has been applied to
+// a database, asking for that column fails the whole query and the
+// properties page cannot open, so fall back to the older column list.
+function isMissingAmenitiesError(error) {
+  return Boolean(error?.message?.includes("amenities"));
+}
+
+const BROWSE_COLUMNS = `id, title, description, property_type, city, neighborhood,
+             monthly_rent_etb, bedrooms, bathrooms, size_sqm, furnished, amenities,
+             listing_status, availability_status, verification_status, created_at,
+             property_photos (storage_path, sort_order)`;
+const BROWSE_COLUMNS_WITHOUT_AMENITIES = BROWSE_COLUMNS.replace(" furnished, amenities,", " furnished,");
+
+const DETAIL_COLUMNS = `id, title, description, property_type, city, neighborhood,
+             monthly_rent_etb, bedrooms, bathrooms, size_sqm, furnished, amenities,
+             availability_status, verification_status, created_at,
+             property_photos (id, storage_path, sort_order)`;
+const DETAIL_COLUMNS_WITHOUT_AMENITIES = DETAIL_COLUMNS.replace(" furnished, amenities,", " furnished,");
+
 // Publicly browse published listings. The database RLS policy in migration 004
 // ensures this query cannot expose drafts, hidden, suspended, or removed listings.
 export async function fetchPublishedProperties(filters = {}) {
-  let query = supabase
-    .from("properties")
-    .select(`id, title, description, property_type, city, neighborhood,
-             monthly_rent_etb, bedrooms, bathrooms, size_sqm, furnished, amenities,
-             listing_status, availability_status, verification_status, created_at,
-             property_photos (storage_path, sort_order)`)
-    .eq("listing_status", "active")
-    .eq("availability_status", "available");
+  async function runQuery(columns) {
+    let query = supabase
+      .from("properties")
+      .select(columns)
+      .eq("listing_status", "active")
+      .eq("availability_status", "available");
 
-  if (filters.city?.trim()) query = query.ilike("city", `%${filters.city.trim()}%`);
-  if (filters.neighborhood?.trim()) query = query.ilike("neighborhood", `%${filters.neighborhood.trim()}%`);
-  if (filters.propertyType) query = query.eq("property_type", filters.propertyType);
-  if (filters.minRent !== "" && filters.minRent != null) query = query.gte("monthly_rent_etb", Number(filters.minRent));
-  if (filters.maxRent !== "" && filters.maxRent != null) query = query.lte("monthly_rent_etb", Number(filters.maxRent));
-  if (filters.bedrooms !== "" && filters.bedrooms != null) query = query.eq("bedrooms", Number(filters.bedrooms));
+    if (filters.city?.trim()) query = query.ilike("city", `%${filters.city.trim()}%`);
+    if (filters.neighborhood?.trim()) query = query.ilike("neighborhood", `%${filters.neighborhood.trim()}%`);
+    if (filters.propertyType) query = query.eq("property_type", filters.propertyType);
+    if (filters.minRent !== "" && filters.minRent != null) query = query.gte("monthly_rent_etb", Number(filters.minRent));
+    if (filters.maxRent !== "" && filters.maxRent != null) query = query.lte("monthly_rent_etb", Number(filters.maxRent));
+    if (filters.bedrooms !== "" && filters.bedrooms != null) query = query.eq("bedrooms", Number(filters.bedrooms));
 
-  const sort = propertySortOrder(filters.sort);
-  query = query.order(sort.column, { ascending: sort.ascending });
+    const sort = propertySortOrder(filters.sort);
+    return query.order(sort.column, { ascending: sort.ascending });
+  }
 
-  const { data, error } = await query;
+  let { data, error } = await runQuery(BROWSE_COLUMNS);
+  if (error && isMissingAmenitiesError(error)) {
+    ({ data, error } = await runQuery(BROWSE_COLUMNS_WITHOUT_AMENITIES));
+  }
   if (error) throw error;
 
   return (data || []).map((property) => {
     const photos = [...(property.property_photos || [])].sort((a, b) => a.sort_order - b.sort_order);
     return {
       ...property,
+      amenities: property.amenities || [],
       coverPhotoUrl: photos.length ? photoPublicUrl(photos[0].storage_path) : null,
     };
   });
@@ -135,17 +157,20 @@ export async function fetchPublishedProperties(filters = {}) {
 
 // Read one active listing and its photos for the public detail page.
 export async function fetchPublishedProperty(propertyId) {
-  const { data, error } = await supabase
-    .from("properties")
-    .select(`id, title, description, property_type, city, neighborhood,
-             monthly_rent_etb, bedrooms, bathrooms, size_sqm, furnished, amenities,
-             availability_status, verification_status, created_at,
-             property_photos (id, storage_path, sort_order)`)
-    .eq("id", propertyId)
-    .eq("listing_status", "active")
-    .eq("availability_status", "available")
-    .maybeSingle();
+  async function runQuery(columns) {
+    return supabase
+      .from("properties")
+      .select(columns)
+      .eq("id", propertyId)
+      .eq("listing_status", "active")
+      .eq("availability_status", "available")
+      .maybeSingle();
+  }
 
+  let { data, error } = await runQuery(DETAIL_COLUMNS);
+  if (error && isMissingAmenitiesError(error)) {
+    ({ data, error } = await runQuery(DETAIL_COLUMNS_WITHOUT_AMENITIES));
+  }
   if (error) throw error;
   if (!data) return null;
 
@@ -153,7 +178,7 @@ export async function fetchPublishedProperty(propertyId) {
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((photo) => ({ ...photo, url: photoPublicUrl(photo.storage_path) }));
 
-  return { ...data, photos };
+  return { ...data, amenities: data.amenities || [], photos };
 }
 
 // The SQL function returns aggregate market information only when enough
