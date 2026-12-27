@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useRequireLogin from "@/hooks/useRequireLogin";
 import { fetchMyAccount } from "@/lib/accountService";
+import { rememberLoggedInAccount } from "@/lib/accountFallback";
 import { fetchMyProperties } from "@/lib/propertyService";
 import DashboardShell from "./dashboards/DashboardShell";
 import styles from "./DashboardOverview.module.css";
@@ -43,6 +44,7 @@ export default function DashboardOverview() {
           router.replace("/onboarding");
           return;
         }
+        rememberLoggedInAccount(user.id, result, { preferredRole: "advertiser" });
         setAccount(result);
         const listings = await fetchMyProperties(user.id);
         if (active) setProperties(listings);

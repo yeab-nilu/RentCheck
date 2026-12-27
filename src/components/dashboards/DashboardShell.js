@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { clearRememberedAccount } from "@/lib/accountFallback";
 import { supabase } from "@/lib/supabaseClient";
 import styles from "./DashboardShell.module.css";
 
 export default function DashboardShell({
-  title, eyebrow, profile, roleLabel, navItems, children, showWelcome = true, isAuthenticated = true,
+  title, eyebrow, profile, roleLabel, navItems, children, showWelcome = true, isAuthenticated = true, hideLoginPrompts = false, hasSession = true,
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -28,9 +29,14 @@ export default function DashboardShell({
     setLogoutError("");
     setIsSigningOut(true);
     try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-      router.replace("/login");
+      // A remembered-account fallback has no live session to revoke;
+      // signing out just forgets it.
+      if (hasSession) {
+        const { error } = await supabase.auth.signOut();
+        if (error) throw error;
+      }
+      clearRememberedAccount();
+      router.replace(hasSession ? "/login" : "/");
     } catch (error) {
       setLogoutError(error.message || "Could not sign out. Please try again.");
       setIsSigningOut(false);
@@ -61,10 +67,10 @@ export default function DashboardShell({
           <div className={styles.helpCard}>
             <strong>{helpTitle(roleLabel)}</strong>
             <p>{helpMessage(roleLabel)}</p>
-            <Link href={helpHref(roleLabel)}>{helpLink(roleLabel)} →</Link>
+            <Link href={hideLoginPrompts && isGuest ? "/" : helpHref(roleLabel)}>{hideLoginPrompts && isGuest ? "Back to home" : helpLink(roleLabel)} →</Link>
           </div>
           {isGuest ? (
-            <Link className={styles.signIn} href="/login">Log in / Register</Link>
+            hideLoginPrompts ? null : <Link className={styles.signIn} href="/login">Log in / Register</Link>
           ) : (
             <>
               {logoutError && <p className={styles.logoutError} role="alert">{logoutError}</p>}
@@ -79,7 +85,7 @@ export default function DashboardShell({
         <header className={styles.topbar}>
           <div><p className={styles.eyebrow}>{eyebrow}</p><h1>{title}</h1></div>
           {isGuest ? (
-            <Link className={styles.topbarSignIn} href="/login">Log in / Register</Link>
+            hideLoginPrompts ? null : <Link className={styles.topbarSignIn} href="/login">Log in / Register</Link>
           ) : (
             <div className={styles.user}><span className={styles.avatar}>{firstName.charAt(0).toUpperCase()}</span><span><strong>{profile?.full_name || "RentCheck user"}</strong><small>{roleLabel}</small></span></div>
           )}

@@ -1,13 +1,22 @@
 :root {
-  --green: #1f7a4d;
-  --green-dark: #165a38;
-  --brand-accent: #d9772d;
-  --ink: #1d2733;
-  --muted: #5d6b79;
-  --line: #d9e0e6;
-  --bg: #f5f7f6;
+  /* Shared RentCheck theme: deep navy + warm orange, with green kept
+     only for positive/verified states so every public page matches. */
+  --brand-navy: #101b32;
+  --brand-navy-2: #172b4d;
+  --brand-navy-3: #244b73;
+  --brand-accent: #e98a3a;
+  --brand-accent-hover: #f2a35d;
+  --brand-accent-ink: #9b531e;
+  --brand-accent-soft: #fff0e3;
+  --ink: #172033;
+  --muted: #526174;
+  --line: #e5eaf0;
+  --bg: #f5f7fb;
   --surface: #ffffff;
-  --surface-muted: #f5f7fb;
+  --surface-muted: #eef1f6;
+  --green: #23845c;
+  --green-dark: #176b49;
+  --green-soft: #e6f5ed;
   --error: #b3261e;
 }
 
@@ -22,7 +31,7 @@ body {
   background: var(--bg);
 }
 
-a { color: var(--green); }
+a { color: var(--brand-accent-ink); }
 
 :focus-visible {
   outline: 3px solid #efb16f;

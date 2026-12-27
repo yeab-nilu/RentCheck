@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, supabaseIsConfigured } from "@/lib/supabaseClient";
 import { normalizeEthiopianPhone } from "@/lib/ethiopianPhone";
+import { clearRememberedAccount } from "@/lib/accountFallback";
 import PhoneNumberForm from "./PhoneNumberForm";
 import OtpCodeForm from "./OtpCodeForm";
 import styles from "./LoginForms.module.css";
@@ -20,6 +22,25 @@ export default function LoginFlow() {
   const [errorMessage, setErrorMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [secondsUntilResend, setSecondsUntilResend] = useState(0);
+  // Start by checking for an existing session so coming back to /login
+  // falls back to the account that is already logged in instead of
+  // asking for a phone number again.
+  const [isCheckingSession, setIsCheckingSession] = useState(supabaseIsConfigured);
+
+  useEffect(() => {
+    if (!supabaseIsConfigured) return;
+    let active = true;
+    supabase.auth.getSession()
+      .then(({ data }) => {
+        if (!active) return;
+        if (data.session) router.replace("/dashboard");
+        else setIsCheckingSession(false);
+      })
+      .catch(() => {
+        if (active) setIsCheckingSession(false);
+      });
+    return () => { active = false; };
+  }, [router]);
 
   useEffect(() => {
     if (secondsUntilResend <= 0) return;
@@ -65,6 +86,9 @@ export default function LoginFlow() {
       setErrorMessage("That code is wrong or has expired. Please try again.");
       return;
     }
+    // A fresh login replaces any earlier remembered account; the
+    // dashboard records this account as the new fallback.
+    clearRememberedAccount();
     router.push("/dashboard"); // the dashboard sends new users on to onboarding
   }
 
@@ -75,36 +99,56 @@ export default function LoginFlow() {
   }
 
   return (
-    <main className={styles.wrap}>
-      <div className={styles.card}>
-        {!supabaseIsConfigured && (
-          <div className={styles.warn}>
-            Supabase is not connected yet. Copy <code>.env.local.example</code> to{" "}
-            <code>.env.local</code> and fill in your project values.
-          </div>
-        )}
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <Link href="/" className={styles.brand}>Rent<span>Check</span></Link>
+        <Link href="/properties" className={styles.browseLink}>Browse properties</Link>
+      </header>
 
-        {step === "phone" ? (
-          <PhoneNumberForm
-            phoneInput={phoneInput}
-            onPhoneInputChange={setPhoneInput}
-            onSubmit={handlePhoneSubmit}
-            isLoading={isLoading}
-          />
-        ) : (
-          <OtpCodeForm
-            phone={phone}
-            code={code}
-            onCodeChange={setCode}
-            onSubmit={handleCodeSubmit}
-            onResend={() => sendCode(phone)}
-            onChangeNumber={handleChangeNumber}
-            secondsUntilResend={secondsUntilResend}
-            isLoading={isLoading}
-          />
-        )}
+      <div className={styles.layout}>
+        <section className={styles.intro} aria-hidden="true">
+          <p className={styles.eyebrow}>RENT WITH MORE CONFIDENCE</p>
+          <h2>Find, compare and verify rental homes in Ethiopia.</h2>
+          <p>Explore rental information, compare asking prices and learn what to check before making a decision.</p>
+          <span className={styles.introMark}>R<span>C</span></span>
+        </section>
 
-        {errorMessage && <p className={styles.error} role="alert">{errorMessage}</p>}
+        <div className={styles.card}>
+          {isCheckingSession ? (
+            <p className={styles.checking} role="status">Checking your account...</p>
+          ) : (
+            <>
+              {!supabaseIsConfigured && (
+                <div className={styles.warn}>
+                  Supabase is not connected yet. Copy <code>.env.local.example</code> to{" "}
+                  <code>.env.local</code> and fill in your project values.
+                </div>
+              )}
+
+              {step === "phone" ? (
+                <PhoneNumberForm
+                  phoneInput={phoneInput}
+                  onPhoneInputChange={setPhoneInput}
+                  onSubmit={handlePhoneSubmit}
+                  isLoading={isLoading}
+                />
+              ) : (
+                <OtpCodeForm
+                  phone={phone}
+                  code={code}
+                  onCodeChange={setCode}
+                  onSubmit={handleCodeSubmit}
+                  onResend={() => sendCode(phone)}
+                  onChangeNumber={handleChangeNumber}
+                  secondsUntilResend={secondsUntilResend}
+                  isLoading={isLoading}
+                />
+              )}
+
+              {errorMessage && <p className={styles.error} role="alert">{errorMessage}</p>}
+            </>
+          )}
+        </div>
       </div>
     </main>
   );

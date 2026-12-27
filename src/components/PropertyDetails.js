@@ -4,9 +4,8 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { fetchPriceInsight, fetchPublishedProperty } from "@/lib/propertyService";
-import { fetchMyAccount } from "@/lib/accountService";
 import { startPropertyConversation } from "@/lib/propertyChatService";
-import { supabase } from "@/lib/supabaseClient";
+import useAccountIdentity from "@/hooks/useAccountIdentity";
 import { formatRent, propertyTypeLabel } from "@/lib/propertyOptions";
 import styles from "./PropertyDetails.module.css";
 
@@ -19,61 +18,28 @@ export default function PropertyDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activePhoto, setActivePhoto] = useState(0);
-  const [messageState, setMessageState] = useState("checking");
+  const identity = useAccountIdentity();
   const [messageError, setMessageError] = useState("");
   const [isStartingConversation, setIsStartingConversation] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    let authChangeTimer;
-    async function checkAccount(session) {
-      if (!session) {
-        if (active) setMessageState("guest");
-        return;
-      }
-      try {
-        const account = await fetchMyAccount(session.user.id);
-        if (active) {
-          setMessageState(
-            account.roles.includes("tenant") && !account.roles.includes("admin") ? "tenant" : "other"
-          );
-        }
-      } catch (accountError) {
-        if (active) {
-          setMessageState("error");
-          setMessageError(accountError.message || "Could not check your account permissions.");
-        }
-      }
-    }
-
-    supabase.auth.getSession()
-      .then(({ data, error: sessionError }) => {
-        if (sessionError) throw sessionError;
-        return checkAccount(data.session);
-      })
-      .catch((sessionError) => {
-        if (active) {
-          setMessageState("error");
-          setMessageError(sessionError.message || "Could not check your sign-in status.");
-        }
-      });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      clearTimeout(authChangeTimer);
-      authChangeTimer = setTimeout(() => checkAccount(session), 0);
-    });
-    return () => {
-      active = false;
-      clearTimeout(authChangeTimer);
-      listener.subscription.unsubscribe();
-    };
-  }, []);
+  // No login prompt on property pages: guests simply see that messaging
+  // needs a renter account, and a remembered account is shown as-is when
+  // returning here. Messaging itself still needs a live session.
+  const roles = identity.account?.roles || [];
+  const messageState = identity.status === "checking"
+    ? "checking"
+    : identity.status === "guest"
+      ? "guest"
+      : !identity.hasSession
+        ? "fallback"
+        : roles.includes("tenant") && !roles.includes("admin")
+          ? "tenant"
+          : identity.account
+            ? "other"
+            : "error";
+  const accountFirstName = identity.account?.profile?.full_name?.trim()?.split(/\s+/)[0];
 
   async function handleStartConversation() {
-    if (messageState === "guest") {
-      router.push("/login");
-      return;
-    }
     if (messageState !== "tenant" || isStartingConversation) return;
     setIsStartingConversation(true);
     setMessageError("");
@@ -122,7 +88,15 @@ export default function PropertyDetails() {
     <main className={styles.page}>
       <header className={styles.header}>
         <Link href="/" className={styles.brand}>Rent<span>Check</span></Link>
-        <Link href="/properties">← Back to properties</Link>
+        <div className={styles.headerActions}>
+          {identity.status === "authenticated" && (
+            <Link href="/dashboard" className={styles.accountLink}>
+              <span className={styles.avatar} aria-hidden="true">{(accountFirstName || "R").charAt(0).toUpperCase()}</span>
+              {accountFirstName || "My dashboard"}
+            </Link>
+          )}
+          <Link href="/properties" className={styles.backLink}>← Back to properties</Link>
+        </div>
       </header>
 
       <div className={styles.layout}>
@@ -174,21 +148,23 @@ export default function PropertyDetails() {
             <p className={styles.notice}>
               RentCheck administrators may review messages for safety and support. Do not send payment details or personal documents in chat.
             </p>
-            {messageState === "tenant" || messageState === "guest" ? (
+            {messageState === "tenant" ? (
               <button
                 type="button"
                 className={styles.messageAdvertiser}
                 onClick={handleStartConversation}
-                disabled={isStartingConversation || messageState === "checking"}
+                disabled={isStartingConversation}
               >
-                {isStartingConversation ? "Opening conversation..." : messageState === "guest" ? "Log in to message" : "Message advertiser"}
+                {isStartingConversation ? "Opening conversation..." : "Message advertiser"}
               </button>
             ) : messageState === "checking" ? (
               <p className={styles.notice}>Checking your account...</p>
-            ) : messageState === "other" ? (
+            ) : messageState === "other" || messageState === "guest" || messageState === "fallback" ? (
               <p className={styles.notice}>A renter account is required to message an advertiser.</p>
             ) : null}
-            {messageError && <p className={styles.messageError} role="alert">{messageError}</p>}
+            {(messageError || identity.error) && (
+              <p className={styles.messageError} role="alert">{messageError || identity.error}</p>
+            )}
           </div>
 
           <div className={styles.infoCard}>

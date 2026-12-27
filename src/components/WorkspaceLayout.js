@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import useRequireLogin from "@/hooks/useRequireLogin";
 import { fetchMyAccount } from "@/lib/accountService";
+import { rememberLoggedInAccount } from "@/lib/accountFallback";
 import { navigationFor } from "@/lib/workspaceNavigation";
 import DashboardShell from "./dashboards/DashboardShell";
 import styles from "./dashboards/DashboardShell.module.css";
@@ -46,6 +47,13 @@ export default function WorkspaceLayout({ role, children }) {
           router.replace(destinationForRoles(result.roles));
           return;
         }
+        // Remember this as the account (and workspace role) public
+        // pages fall back to when the person browses properties.
+        rememberLoggedInAccount(user.id, result, {
+          preferredRole: role === "participant"
+            ? result.roles.includes("tenant") ? "tenant" : "advertiser"
+            : role,
+        });
         setAccount(result);
       })
       .catch((loadError) => {

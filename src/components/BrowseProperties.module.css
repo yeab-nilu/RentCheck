@@ -9,7 +9,7 @@
   min-height: 100vh;
   place-content: center;
   padding: 20px;
-  background: #f5f7fb;
+  background: var(--bg);
   color: #526174;
   font-size: 1rem;
   text-align: center;
@@ -92,13 +92,14 @@
   padding: 12px 18px;
   border: 0;
   border-radius: 8px;
-  background: var(--role-accent);
+  background: var(--brand-navy);
   color: #fff;
   font: inherit;
   font-weight: 750;
   cursor: pointer;
 }
 
+.filterActions button:hover { background: var(--brand-navy-3); }
 .filterActions button:disabled { opacity: .6; cursor: wait; }
 .filterActions .clearButton { background: #e9eef5; color: #34445c; }
 .results { padding: 30px 0 40px; }

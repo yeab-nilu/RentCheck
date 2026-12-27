@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { fetchMyAccount } from "@/lib/accountService";
 import { fetchPublishedProperties } from "@/lib/propertyService";
 import { PROPERTY_TYPES, formatRent, propertyTypeLabel } from "@/lib/propertyOptions";
-import { supabase } from "@/lib/supabaseClient";
+import useAccountIdentity from "@/hooks/useAccountIdentity";
 import { navigationFor } from "@/lib/workspaceNavigation";
 import DashboardShell from "./dashboards/DashboardShell";
 import styles from "./BrowseProperties.module.css";
@@ -20,43 +19,11 @@ const EMPTY_FILTERS = {
 };
 
 export default function BrowseProperties() {
-  const [identity, setIdentity] = useState(null);
+  const identity = useAccountIdentity();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadIdentity() {
-      let isAuthenticated = false;
-      try {
-        const { data, error: sessionError } = await supabase.auth.getSession();
-        if (sessionError) throw sessionError;
-        const user = data.session?.user;
-        if (!user) {
-          if (active) setIdentity({ isAuthenticated: false, account: null, error: "" });
-          return;
-        }
-
-        isAuthenticated = true;
-        const account = await fetchMyAccount(user.id);
-        if (active) setIdentity({ isAuthenticated, account, error: "" });
-      } catch (identityError) {
-        if (active) {
-          setIdentity({
-            isAuthenticated,
-            account: null,
-            error: identityError.message || "Could not load your account details.",
-          });
-        }
-      }
-    }
-
-    loadIdentity();
-    return () => { active = false; };
-  }, []);
 
   function updateField(event) {
     setFilters((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -91,22 +58,29 @@ export default function BrowseProperties() {
     loadProperties({ ...EMPTY_FILTERS, city: "" });
   }
 
-  if (!identity) {
+  if (identity.status === "checking") {
     return <main className={styles.identityLoading}>Loading your RentCheck workspace...</main>;
   }
 
+  const isAuthenticated = identity.status === "authenticated";
   const roles = identity.account?.roles || [];
-  const role = roles.includes("admin") ? "admin" : roles.includes("advertiser") ? "advertiser" : roles.includes("tenant") ? "tenant" : null;
+  // Fall back to the workspace role this account was last using, so
+  // coming to properties (and back) keeps the first logged-in account's
+  // navigation and theme instead of switching roles.
+  const preferredRole = identity.account?.preferredRole;
+  const role = preferredRole && roles.includes(preferredRole)
+    ? preferredRole
+    : roles.includes("admin") ? "admin" : roles.includes("advertiser") ? "advertiser" : roles.includes("tenant") ? "tenant" : null;
   const roleLabel = role === "admin"
     ? "Administrator"
     : role === "advertiser"
       ? roles.includes("tenant") ? "Advertiser & tenant" : "Landlord / Advertiser"
       : role === "tenant"
         ? "Tenant"
-        : identity.isAuthenticated ? "Member" : "Visitor";
+        : isAuthenticated ? "Member" : "Visitor";
   const navItems = role
     ? navigationFor(role, roles)
-    : identity.isAuthenticated
+    : isAuthenticated
       ? [
           { href: "/onboarding", label: "Complete setup", icon: "◉" },
           { href: "/properties", label: "Browse properties", icon: "⌕" },
@@ -124,7 +98,9 @@ export default function BrowseProperties() {
       roleLabel={roleLabel}
       navItems={navItems}
       showWelcome={false}
-      isAuthenticated={identity.isAuthenticated}
+      isAuthenticated={isAuthenticated}
+      hideLoginPrompts
+      hasSession={identity.hasSession}
     >
       <main className={styles.page}>
         {identity.error && <p className={styles.error} role="alert">{identity.error}</p>}
