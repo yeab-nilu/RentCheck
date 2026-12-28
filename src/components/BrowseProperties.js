@@ -7,6 +7,8 @@ import { PROPERTY_TYPES, formatRent, propertyTypeLabel } from "@/lib/propertyOpt
 import useAccountIdentity from "@/hooks/useAccountIdentity";
 import { navigationFor } from "@/lib/workspaceNavigation";
 import DashboardShell from "./dashboards/DashboardShell";
+import { fetchSavedPropertyIds } from "@/lib/savedPropertyService";
+import SavePropertyButton from "./SavePropertyButton";
 import styles from "./BrowseProperties.module.css";
 
 const EMPTY_FILTERS = {
@@ -24,6 +26,7 @@ export default function BrowseProperties() {
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [savedIds, setSavedIds] = useState(new Set());
 
   function updateField(event) {
     setFilters((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -41,6 +44,12 @@ export default function BrowseProperties() {
       setLoading(false);
     }
   }
+
+  const canSave = identity.hasSession && (identity.account?.roles || []).includes("tenant");
+  useEffect(() => {
+    if (!canSave) return;
+    fetchSavedPropertyIds().then(setSavedIds).catch(() => {});
+  }, [canSave]);
 
   useEffect(() => {
     loadProperties(EMPTY_FILTERS);
@@ -177,7 +186,17 @@ export default function BrowseProperties() {
                   <p className={styles.location}>{property.neighborhood}, {property.city}</p>
                   <strong className={styles.rent}>{formatRent(property.monthly_rent_etb)}</strong>
                   <p className={styles.meta}>{property.bedrooms} bed · {property.bathrooms} bath{property.size_sqm ? ` · ${property.size_sqm} m²` : ""}</p>
-                  <Link className={styles.detailsLink} href={`/properties/${property.id}`}>View details →</Link>
+                  <div className={styles.cardActions}>
+                    <Link className={styles.detailsLink} href={`/properties/${property.id}`}>View details →</Link>
+                    {canSave && (
+                      <SavePropertyButton
+                        tenantId={identity.user.id}
+                        propertyId={property.id}
+                        initialSaved={savedIds.has(property.id)}
+                        className={styles.saveButton}
+                      />
+                    )}
+                  </div>
                 </div>
               </article>
             ))}
