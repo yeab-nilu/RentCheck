@@ -174,9 +174,9 @@ export default function PropertyDetails() {
             ) : messageState === "other" || messageState === "guest" || messageState === "fallback" ? (
               <p className={styles.notice}>A renter account is required to message an advertiser.</p>
             ) : null}
-            {canSave && (
+            {(
               <SavePropertyButton
-                tenantId={identity.user.id}
+                tenantId={canSave ? identity.user.id : null}
                 propertyId={property.id}
                 initialSaved={isSaved}
                 className={styles.saveButton}

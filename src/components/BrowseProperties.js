@@ -188,9 +188,9 @@ export default function BrowseProperties() {
                   <p className={styles.meta}>{property.bedrooms} bed · {property.bathrooms} bath{property.size_sqm ? ` · ${property.size_sqm} m²` : ""}</p>
                   <div className={styles.cardActions}>
                     <Link className={styles.detailsLink} href={`/properties/${property.id}`}>View details →</Link>
-                    {canSave && (
+                    {(
                       <SavePropertyButton
-                        tenantId={identity.user.id}
+                        tenantId={canSave ? identity.user.id : null}
                         propertyId={property.id}
                         initialSaved={savedIds.has(property.id)}
                         className={styles.saveButton}

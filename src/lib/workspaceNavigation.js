@@ -1,6 +1,6 @@
 export function navigationFor(role, roles = []) {
   if (role === "admin") {
-    return [
+    const items = [
       { href: "/admin/dashboard", label: "Overview", icon: "⌂" },
       { href: "/admin/verifications", label: "Landlord verification", icon: "✓" },
       { href: "/admin/fraud", label: "Fraud alerts", icon: "⚑" },
@@ -8,6 +8,15 @@ export function navigationFor(role, roles = []) {
       { href: "/admin/chats", label: "Monitored chats", icon: "✉" },
       { href: "/properties", label: "Browse listings", icon: "⌕" },
     ];
+    if (roles.includes("tenant")) {
+      items.push(
+        { href: "/tenant/dashboard", label: "Tenant dashboard", icon: "⌂" },
+        { href: "/tenant/saved", label: "Saved properties", icon: "♥" },
+        { href: "/tenant/profile", label: "My profile", icon: "◉" },
+        { href: "/tenant/safety", label: "Rental safety", icon: "✓" },
+      );
+    }
+    return items;
   }
   if (role === "tenant") {
     const items = [
@@ -33,7 +42,12 @@ export function navigationFor(role, roles = []) {
     { href: "/properties", label: "Browse properties", icon: "⌕" },
   ];
   if (roles.includes("tenant")) {
-    items.splice(1, 0, { href: "/tenant/dashboard", label: "Tenant dashboard", icon: "⌕" });
+    items.splice(1, 0,
+      { href: "/tenant/dashboard", label: "Tenant dashboard", icon: "⌂" },
+      { href: "/tenant/saved", label: "Saved properties", icon: "♥" },
+      { href: "/tenant/profile", label: "My profile", icon: "◉" },
+      { href: "/tenant/safety", label: "Rental safety", icon: "✓" },
+    );
   }
   return items;
 }

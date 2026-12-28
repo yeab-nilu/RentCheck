@@ -26,6 +26,7 @@ export default function LoginFlow() {
   // falls back to the account that is already logged in instead of
   // asking for a phone number again.
   const [isCheckingSession, setIsCheckingSession] = useState(supabaseIsConfigured);
+  const [existingSession, setExistingSession] = useState(null);
 
   useEffect(() => {
     if (!supabaseIsConfigured) return;
@@ -33,14 +34,25 @@ export default function LoginFlow() {
     supabase.auth.getSession()
       .then(({ data }) => {
         if (!active) return;
-        if (data.session) router.replace("/dashboard");
-        else setIsCheckingSession(false);
+        // Do not jump straight into a dashboard: the first page is the
+        // login page, so show who is signed in and let the person
+        // choose to continue or sign in with a different account.
+        if (data.session) setExistingSession(data.session);
+        setIsCheckingSession(false);
       })
       .catch(() => {
         if (active) setIsCheckingSession(false);
       });
     return () => { active = false; };
-  }, [router]);
+  }, []);
+
+  async function handleUseDifferentAccount() {
+    setIsLoading(true);
+    await supabase.auth.signOut();
+    clearRememberedAccount();
+    setExistingSession(null);
+    setIsLoading(false);
+  }
 
   useEffect(() => {
     if (secondsUntilResend <= 0) return;
@@ -116,6 +128,29 @@ export default function LoginFlow() {
         <div className={styles.card}>
           {isCheckingSession ? (
             <p className={styles.checking} role="status">Checking your account...</p>
+          ) : existingSession ? (
+            <div>
+              <h2 className={styles.existingTitle}>You are already signed in</h2>
+              <p className={styles.existingText}>
+                Signed in as <strong>{existingSession.user.phone || "your RentCheck account"}</strong>.
+                Continue to your dashboard, or sign in with a different account.
+              </p>
+              <button
+                type="button"
+                className={styles.continueButton}
+                onClick={() => router.push("/dashboard")}
+              >
+                Continue to my dashboard
+              </button>
+              <button
+                type="button"
+                className={styles.differentButton}
+                onClick={handleUseDifferentAccount}
+                disabled={isLoading}
+              >
+                {isLoading ? "Signing out..." : "Sign in with a different account"}
+              </button>
+            </div>
           ) : (
             <>
               {!supabaseIsConfigured && (
