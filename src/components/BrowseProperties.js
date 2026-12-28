@@ -194,6 +194,11 @@ export default function BrowseProperties() {
                         propertyId={property.id}
                         initialSaved={savedIds.has(property.id)}
                         className={styles.saveButton}
+                        blockedReason={
+                          !identity.hasSession
+                            ? "You are browsing with a remembered account, but there is no active login session. Sign in again to save properties."
+                            : `Saving needs the tenant role. This account's roles are: ${roles.join(", ") || "none"}.`
+                        }
                       />
                     )}
                   </div>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { removeSavedProperty, saveProperty } from "@/lib/savedPropertyService";
 
 // Heart toggle for saving a property.
-export default function SavePropertyButton({ tenantId, propertyId, initialSaved = false, className, onChange }) {
+export default function SavePropertyButton({ tenantId, propertyId, initialSaved = false, className, onChange, blockedReason = "" }) {
   const [saved, setSaved] = useState(initialSaved);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -13,14 +13,26 @@ export default function SavePropertyButton({ tenantId, propertyId, initialSaved 
   // The saved list may finish loading after the card first renders.
   useEffect(() => { setSaved(initialSaved); }, [initialSaved]);
 
-  // Always show the save option. People who are not signed in as a
-  // tenant are sent to login first instead of seeing no button at all
-  // (and instead of trying to save with no tenant id).
+  // Always show the save option, but never silently jump to the login
+  // page: when saving is not possible for this account/session, say
+  // why right here instead.
   if (!tenantId) {
     return (
-      <Link href="/login" className={className} title="Log in as a tenant to save this property">
-        ♡ Save property
-      </Link>
+      <>
+        <button
+          type="button"
+          className={className}
+          aria-pressed={false}
+          onClick={() => setError(blockedReason || "Log in as a tenant to save this property.")}
+        >
+          ♡ Save property
+        </button>
+        {error && (
+          <span role="alert">
+            {error} <Link href="/login">Go to login</Link>
+          </span>
+        )}
+      </>
     );
   }
 

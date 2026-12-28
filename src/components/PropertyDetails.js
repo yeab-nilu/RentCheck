@@ -180,6 +180,11 @@ export default function PropertyDetails() {
                 propertyId={property.id}
                 initialSaved={isSaved}
                 className={styles.saveButton}
+                blockedReason={
+                  !identity.hasSession
+                    ? "You are browsing with a remembered account, but there is no active login session. Sign in again to save properties."
+                    : `Saving needs the tenant role. This account's roles are: ${roles.join(", ") || "none"}.`
+                }
               />
             )}
             {(messageError || identity.error) && (
