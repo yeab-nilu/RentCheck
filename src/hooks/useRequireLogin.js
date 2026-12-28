@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { loginUrlFor } from "@/lib/loginRedirect";
+import { waitForSession } from "@/lib/sessionCheck";
 
 // Use on any page that needs a logged-in user.
 // Returns { user, isCheckingLogin }. If nobody is logged in, goes to
@@ -16,11 +17,14 @@ export default function useRequireLogin() {
   useEffect(() => {
     let active = true;
 
-    supabase.auth.getSession().then(({ data }) => {
+    // Wait for the session to be restored before deciding the person
+    // is logged out; a single empty answer right after login is not
+    // proof of logout.
+    waitForSession(() => supabase.auth.getSession()).then((session) => {
       if (!active) return;
-      if (!data.session) router.replace(loginUrlFor(window.location.pathname));
+      if (!session) router.replace(loginUrlFor(window.location.pathname));
       else {
-        setUser(data.session.user);
+        setUser(session.user);
         setIsCheckingLogin(false);
       }
     });
@@ -30,13 +34,15 @@ export default function useRequireLogin() {
     // still being restored (INITIAL_SESSION); treating those as a
     // logout bounced logged-in people to the login page when they
     // pressed "Browse properties".
+    let sawSession = false;
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
-      if (event === "SIGNED_OUT") {
-        router.replace(loginUrlFor(window.location.pathname));
-      } else if (session) {
+      if (session) {
+        sawSession = true;
         setUser(session.user);
         setIsCheckingLogin(false);
+      } else if (event === "SIGNED_OUT" && sawSession) {
+        router.replace(loginUrlFor(window.location.pathname));
       }
     });
     return () => {
