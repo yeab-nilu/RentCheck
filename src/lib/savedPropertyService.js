@@ -13,7 +13,13 @@ export async function fetchSavedPropertyIds() {
 export async function saveProperty(tenantId, propertyId) {
   const { error } = await supabase
     .from("saved_properties")
-    .upsert({ tenant_id: tenantId, property_id: propertyId }, { onConflict: "tenant_id,property_id" });
+    // ignoreDuplicates = INSERT ... ON CONFLICT DO NOTHING, which only
+    // needs INSERT permission (a plain upsert also needs UPDATE and
+    // fails with "permission denied for table saved_properties").
+    .upsert(
+      { tenant_id: tenantId, property_id: propertyId },
+      { onConflict: "tenant_id,property_id", ignoreDuplicates: true },
+    );
   if (error) throw error;
 }
 

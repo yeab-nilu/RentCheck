@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { removeSavedProperty, saveProperty } from "@/lib/savedPropertyService";
 
-// Heart toggle for saving a property. Only rendered for a signed-in
-// tenant; guests never see a login prompt on property pages.
+// Heart toggle for saving a property.
 export default function SavePropertyButton({ tenantId, propertyId, initialSaved = false, className, onChange }) {
   const [saved, setSaved] = useState(initialSaved);
   const [busy, setBusy] = useState(false);
@@ -12,6 +12,17 @@ export default function SavePropertyButton({ tenantId, propertyId, initialSaved 
 
   // The saved list may finish loading after the card first renders.
   useEffect(() => { setSaved(initialSaved); }, [initialSaved]);
+
+  // Always show the save option. People who are not signed in as a
+  // tenant are sent to login first instead of seeing no button at all
+  // (and instead of trying to save with no tenant id).
+  if (!tenantId) {
+    return (
+      <Link href="/login" className={className} title="Log in as a tenant to save this property">
+        ♡ Save property
+      </Link>
+    );
+  }
 
   async function toggle() {
     if (busy) return;
