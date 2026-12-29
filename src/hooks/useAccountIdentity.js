@@ -23,7 +23,7 @@ import { supabase, supabaseIsConfigured } from "@/lib/supabaseClient";
 // callers whether actions that need real authentication may run; a
 // fallback identity is for display and navigation only. An explicit
 // sign-out clears the fallback.
-export default function useAccountIdentity() {
+export default function useAccountIdentity(enabled = true) {
   const [identity, setIdentity] = useState({
     status: "checking",
     user: null,
@@ -35,6 +35,7 @@ export default function useAccountIdentity() {
   const loadSequence = useRef(0);
 
   useEffect(() => {
+    if (!enabled) return undefined;
     let active = true;
 
     async function loadFromSession(session) {
@@ -123,7 +124,7 @@ export default function useAccountIdentity() {
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [enabled]);
 
   return identity;
 }

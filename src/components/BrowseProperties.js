@@ -9,6 +9,7 @@ import { navigationFor } from "@/lib/workspaceNavigation";
 import DashboardShell from "./dashboards/DashboardShell";
 import { fetchSavedPropertyIds } from "@/lib/savedPropertyService";
 import SavePropertyButton from "./SavePropertyButton";
+import { useWorkspaceAccount } from "./AccountContext";
 import styles from "./BrowseProperties.module.css";
 
 const EMPTY_FILTERS = {
@@ -26,7 +27,10 @@ const EMPTY_FILTERS = {
 // workspaceRole is set by the role pages; the shared /properties page
 // leaves it null and derives the role from the signed-in account.
 export default function BrowseProperties({ workspaceRole = null }) {
-  const identity = useAccountIdentity();
+  const workspace = useWorkspaceAccount();
+  // Inside a role workspace the layout already authenticated the user;
+  // do not check the session a second time here.
+  const identity = useAccountIdentity(!workspaceRole);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -50,10 +54,10 @@ export default function BrowseProperties({ workspaceRole = null }) {
     }
   }
 
-  const accountRoles = identity.account?.roles || [];
+  const accountRoles = workspace?.account?.roles || identity.account?.roles || [];
   const effectiveRole = workspaceRole
     || (accountRoles.includes("tenant") && !accountRoles.includes("admin") && !accountRoles.includes("advertiser") ? "tenant" : null);
-  const canSave = identity.hasSession && effectiveRole === "tenant";
+  const canSave = effectiveRole === "tenant" && Boolean(workspace?.user?.id || (identity.hasSession && identity.user?.id));
   useEffect(() => {
     if (!canSave) return;
     fetchSavedPropertyIds().then(setSavedIds).catch(() => {});
@@ -75,12 +79,12 @@ export default function BrowseProperties({ workspaceRole = null }) {
     loadProperties({ ...EMPTY_FILTERS, city: "" });
   }
 
-  if (identity.status === "checking") {
+  if (!workspaceRole && identity.status === "checking") {
     return <main className={styles.identityLoading}>Loading your RentCheck workspace...</main>;
   }
 
-  const isAuthenticated = identity.status === "authenticated";
-  const roles = identity.account?.roles || [];
+  const isAuthenticated = Boolean(workspaceRole) || identity.status === "authenticated";
+  const roles = accountRoles;
   // Fall back to the workspace role this account was last using, so
   // coming to properties (and back) keeps the first logged-in account's
   // navigation and theme instead of switching roles.
@@ -199,7 +203,7 @@ export default function BrowseProperties({ workspaceRole = null }) {
                     <Link className={styles.detailsLink} href={`/properties/${property.id}`}>View details →</Link>
                     {role === "tenant" && (
                       <SavePropertyButton
-                        tenantId={canSave ? identity.user.id : null}
+                        tenantId={canSave ? (workspace?.user?.id || identity.user.id) : null}
                         propertyId={property.id}
                         initialSaved={savedIds.has(property.id)}
                         className={styles.saveButton}

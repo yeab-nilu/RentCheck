@@ -7,6 +7,7 @@ import { fetchMyAccount } from "@/lib/accountService";
 import { rememberLoggedInAccount } from "@/lib/accountFallback";
 import { navigationFor } from "@/lib/workspaceNavigation";
 import DashboardShell from "./dashboards/DashboardShell";
+import { AccountContext } from "./AccountContext";
 import styles from "./dashboards/DashboardShell.module.css";
 
 const TITLES = {
@@ -104,7 +105,9 @@ export default function WorkspaceLayout({ role, children }) {
       showWelcome={!pathname.startsWith("/messages") && !pathname.startsWith("/admin/chats") && !pathname.endsWith("/properties")}
       homeHref={workspaceRole === "admin" ? "/admin/dashboard" : workspaceRole === "tenant" ? "/tenant/dashboard" : "/dashboard"}
     >
-      {children}
+      <AccountContext.Provider value={{ user, account, workspaceRole }}>
+        {children}
+      </AccountContext.Provider>
     </DashboardShell>
   );
 }
