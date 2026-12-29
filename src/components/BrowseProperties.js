@@ -109,6 +109,12 @@ export default function BrowseProperties() {
       isAuthenticated={isAuthenticated}
       hideLoginPrompts
       hasSession={identity.hasSession}
+      homeHref={
+        role === "admin" ? "/admin/dashboard"
+        : role === "tenant" ? "/tenant/dashboard"
+        : role === "advertiser" ? "/dashboard"
+        : "/login"
+      }
     >
       <main className={styles.page}>
         {identity.error && <p className={styles.error} role="alert">{identity.error}</p>}
