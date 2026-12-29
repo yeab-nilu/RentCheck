@@ -20,7 +20,12 @@ const EMPTY_FILTERS = {
   bedrooms: "",
 };
 
-export default function BrowseProperties() {
+// The same listings for everyone, but each role browses inside its own
+// workspace page (tenant / advertiser / admin), so navigation, the back
+// button, and role-only actions (saving) belong to that role.
+// workspaceRole is set by the role pages; the shared /properties page
+// leaves it null and derives the role from the signed-in account.
+export default function BrowseProperties({ workspaceRole = null }) {
   const identity = useAccountIdentity();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [properties, setProperties] = useState([]);
@@ -45,7 +50,10 @@ export default function BrowseProperties() {
     }
   }
 
-  const canSave = identity.hasSession && (identity.account?.roles || []).includes("tenant");
+  const accountRoles = identity.account?.roles || [];
+  const effectiveRole = workspaceRole
+    || (accountRoles.includes("tenant") && !accountRoles.includes("admin") && !accountRoles.includes("advertiser") ? "tenant" : null);
+  const canSave = identity.hasSession && effectiveRole === "tenant";
   useEffect(() => {
     if (!canSave) return;
     fetchSavedPropertyIds().then(setSavedIds).catch(() => {});
@@ -77,7 +85,9 @@ export default function BrowseProperties() {
   // coming to properties (and back) keeps the first logged-in account's
   // navigation and theme instead of switching roles.
   const preferredRole = identity.account?.preferredRole;
-  const role = preferredRole && roles.includes(preferredRole)
+  const role = workspaceRole
+    ? workspaceRole
+    : preferredRole && roles.includes(preferredRole)
     ? preferredRole
     : roles.includes("admin") ? "admin" : roles.includes("advertiser") ? "advertiser" : roles.includes("tenant") ? "tenant" : null;
   const roleLabel = role === "admin"
@@ -98,25 +108,18 @@ export default function BrowseProperties() {
           { href: "/properties", label: "Browse properties", icon: "⌕" },
         ];
 
-  return (
-    <DashboardShell
-      title="Browse rental properties"
-      eyebrow="RENTCHECK LISTINGS"
-      profile={identity.account?.profile}
-      roleLabel={roleLabel}
-      navItems={navItems}
-      showWelcome={false}
-      isAuthenticated={isAuthenticated}
-      hideLoginPrompts
-      hasSession={identity.hasSession}
-      homeHref={
-        role === "admin" ? "/admin/dashboard"
-        : role === "tenant" ? "/tenant/dashboard"
-        : role === "advertiser" ? "/dashboard"
-        : "/login"
-      }
-    >
+  const content = (
       <main className={styles.page}>
+        {workspaceRole && (
+          <p>
+            <Link
+              className={styles.detailsLink}
+              href={workspaceRole === "admin" ? "/admin/dashboard" : workspaceRole === "tenant" ? "/tenant/dashboard" : "/dashboard"}
+            >
+              ← Back to my home page
+            </Link>
+          </p>
+        )}
         {identity.error && <p className={styles.error} role="alert">{identity.error}</p>}
         <section className={styles.intro}>
           <p className={styles.eyebrow}>RENT WITH MORE CONFIDENCE</p>
@@ -194,17 +197,13 @@ export default function BrowseProperties() {
                   <p className={styles.meta}>{property.bedrooms} bed · {property.bathrooms} bath{property.size_sqm ? ` · ${property.size_sqm} m²` : ""}</p>
                   <div className={styles.cardActions}>
                     <Link className={styles.detailsLink} href={`/properties/${property.id}`}>View details →</Link>
-                    {(
+                    {role === "tenant" && (
                       <SavePropertyButton
                         tenantId={canSave ? identity.user.id : null}
                         propertyId={property.id}
                         initialSaved={savedIds.has(property.id)}
                         className={styles.saveButton}
-                        blockedReason={
-                          !identity.hasSession
-                            ? "You are browsing with a remembered account, but there is no active login session. Sign in again to save properties."
-                            : `Saving needs the tenant role. This account's roles are: ${roles.join(", ") || "none"}.`
-                        }
+                        blockedReason="Your login session has expired. Sign in again to save properties."
                       />
                     )}
                   </div>
@@ -214,6 +213,31 @@ export default function BrowseProperties() {
           </div>
         </section>
       </main>
+  );
+
+  // Inside a role workspace the layout already provides the shell
+  // (sidebar, navigation, back to that role's home page).
+  if (workspaceRole) return content;
+
+  return (
+    <DashboardShell
+      title="Browse rental properties"
+      eyebrow="RENTCHECK LISTINGS"
+      profile={identity.account?.profile}
+      roleLabel={roleLabel}
+      navItems={navItems}
+      showWelcome={false}
+      isAuthenticated={isAuthenticated}
+      hideLoginPrompts
+      hasSession={identity.hasSession}
+      homeHref={
+        role === "admin" ? "/admin/dashboard"
+        : role === "tenant" ? "/tenant/dashboard"
+        : role === "advertiser" ? "/dashboard"
+        : "/login"
+      }
+    >
+      {content}
     </DashboardShell>
   );
 }

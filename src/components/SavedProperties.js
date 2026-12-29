@@ -42,7 +42,7 @@ export default function SavedProperties() {
         <div className={styles.empty}>
           <h2>No saved properties yet</h2>
           <p>Tap “Save property” on any listing and it will appear here.</p>
-          <Link className={styles.detailsLink} href="/properties">Browse properties →</Link>
+          <Link className={styles.detailsLink} href="/tenant/properties">Browse properties →</Link>
         </div>
       )}
 

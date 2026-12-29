@@ -6,7 +6,7 @@ export function navigationFor(role, roles = []) {
       { href: "/admin/fraud", label: "Fraud alerts", icon: "⚑" },
       { href: "/admin/reports", label: "Tenant reports", icon: "▤" },
       { href: "/admin/chats", label: "Monitored chats", icon: "✉" },
-      { href: "/properties", label: "Browse listings", icon: "⌕" },
+      { href: "/admin/properties", label: "Browse listings", icon: "⌕" },
     ];
     if (roles.includes("tenant")) {
       items.push(
@@ -21,7 +21,7 @@ export function navigationFor(role, roles = []) {
   if (role === "tenant") {
     const items = [
       { href: "/tenant/dashboard", label: "Overview", icon: "⌂" },
-      { href: "/properties", label: "Browse properties", icon: "⌕" },
+      { href: "/tenant/properties", label: "Browse properties", icon: "⌕" },
       { href: "/tenant/saved", label: "Saved properties", icon: "♥" },
       { href: "/messages", label: "Messages", icon: "✉" },
       { href: "/tenant/reports", label: "My reports", icon: "⚑" },
@@ -39,7 +39,7 @@ export function navigationFor(role, roles = []) {
     { href: "/my-properties", label: "My properties", icon: "▤" },
     { href: "/messages", label: "Messages", icon: "✉" },
     { href: "/verification", label: "Advertiser verification", icon: "✓" },
-    { href: "/properties", label: "Browse properties", icon: "⌕" },
+    { href: "/advertiser/properties", label: "Browse properties", icon: "⌕" },
   ];
   if (roles.includes("tenant")) {
     items.splice(1, 0,

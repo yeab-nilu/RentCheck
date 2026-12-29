@@ -20,6 +20,9 @@ const TITLES = {
   "/tenant/saved": "Saved properties",
   "/tenant/profile": "My profile",
   "/tenant/safety": "Rental safety",
+  "/tenant/properties": "Browse properties",
+  "/admin/properties": "Browse listings",
+  "/advertiser/properties": "Browse properties",
   "/dashboard": "Dashboard",
   "/messages": "Messages",
   "/my-properties": "My properties",
@@ -98,7 +101,8 @@ export default function WorkspaceLayout({ role, children }) {
       profile={account.profile}
       roleLabel={roleLabel}
       navItems={navItems}
-      showWelcome={!pathname.startsWith("/messages") && !pathname.startsWith("/admin/chats")}
+      showWelcome={!pathname.startsWith("/messages") && !pathname.startsWith("/admin/chats") && !pathname.endsWith("/properties")}
+      homeHref={workspaceRole === "admin" ? "/admin/dashboard" : workspaceRole === "tenant" ? "/tenant/dashboard" : "/dashboard"}
     >
       {children}
     </DashboardShell>

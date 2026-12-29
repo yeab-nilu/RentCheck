@@ -174,17 +174,13 @@ export default function PropertyDetails() {
             ) : messageState === "other" || messageState === "guest" || messageState === "fallback" ? (
               <p className={styles.notice}>A renter account is required to message an advertiser.</p>
             ) : null}
-            {(
+            {roles.includes("tenant") && (
               <SavePropertyButton
                 tenantId={canSave ? identity.user.id : null}
                 propertyId={property.id}
                 initialSaved={isSaved}
                 className={styles.saveButton}
-                blockedReason={
-                  !identity.hasSession
-                    ? "You are browsing with a remembered account, but there is no active login session. Sign in again to save properties."
-                    : `Saving needs the tenant role. This account's roles are: ${roles.join(", ") || "none"}.`
-                }
+                blockedReason="Your login session has expired. Sign in again to save properties."
               />
             )}
             {(messageError || identity.error) && (
