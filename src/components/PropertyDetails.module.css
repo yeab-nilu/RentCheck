@@ -233,3 +233,7 @@
   .header { align-items: flex-start; }
   .accountLink, .backLink { padding: 8px 11px; font-size: 13px; }
 }
+.saveButton { margin-top: 14px; width: 100%; border: 1px solid var(--brand-accent); background: transparent; color: var(--brand-navy); border-radius: 10px; padding: 11px 14px; font: inherit; font-weight: 800; cursor: pointer; }
+.saveButton[aria-pressed="true"] { background: var(--brand-accent); color: var(--brand-navy); }
+.saveButton:disabled { opacity: .6; cursor: wait; }
+.saveButton { display: block; text-decoration: none; text-align: center; box-sizing: border-box; }

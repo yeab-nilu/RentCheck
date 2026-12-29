@@ -7,6 +7,8 @@ import { fetchPriceInsight, fetchPublishedProperty } from "@/lib/propertyService
 import { startPropertyConversation } from "@/lib/propertyChatService";
 import useAccountIdentity from "@/hooks/useAccountIdentity";
 import BackButton from "./BackButton";
+import { fetchSavedPropertyIds } from "@/lib/savedPropertyService";
+import SavePropertyButton from "./SavePropertyButton";
 import { formatRent, propertyTypeLabel } from "@/lib/propertyOptions";
 import styles from "./PropertyDetails.module.css";
 
@@ -22,6 +24,7 @@ export default function PropertyDetails() {
   const identity = useAccountIdentity();
   const [messageError, setMessageError] = useState("");
   const [isStartingConversation, setIsStartingConversation] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
 
   // No login prompt on property pages: guests simply see that messaging
   // needs a renter account, and a remembered account is shown as-is when
@@ -79,6 +82,14 @@ export default function PropertyDetails() {
     if (propertyId) load();
     return () => { cancelled = true; };
   }, [propertyId]);
+
+  const canSave = identity.hasSession && roles.includes("tenant");
+  useEffect(() => {
+    if (!canSave || !propertyId) return;
+    fetchSavedPropertyIds()
+      .then((ids) => setIsSaved(ids.has(propertyId)))
+      .catch(() => {});
+  }, [canSave, propertyId]);
 
   if (loading) return <main className={styles.state}>Loading property...</main>;
   if (error || !property) return <main className={styles.state}><p>{error || "Property not found."}</p><Link href="/properties">Browse properties</Link></main>;
@@ -163,6 +174,15 @@ export default function PropertyDetails() {
             ) : messageState === "other" || messageState === "guest" || messageState === "fallback" ? (
               <p className={styles.notice}>A renter account is required to message an advertiser.</p>
             ) : null}
+            {roles.includes("tenant") && (
+              <SavePropertyButton
+                tenantId={canSave ? identity.user.id : null}
+                propertyId={property.id}
+                initialSaved={isSaved}
+                className={styles.saveButton}
+                blockedReason="Your login session has expired. Sign in again to save properties."
+              />
+            )}
             {(messageError || identity.error) && (
               <p className={styles.messageError} role="alert">{messageError || identity.error}</p>
             )}

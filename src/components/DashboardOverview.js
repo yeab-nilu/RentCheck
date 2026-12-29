@@ -8,6 +8,7 @@ import { fetchMyAccount } from "@/lib/accountService";
 import { rememberLoggedInAccount } from "@/lib/accountFallback";
 import { fetchMyProperties } from "@/lib/propertyService";
 import DashboardShell from "./dashboards/DashboardShell";
+import { navigationFor } from "@/lib/workspaceNavigation";
 import styles from "./DashboardOverview.module.css";
 
 export default function DashboardOverview() {
@@ -80,13 +81,9 @@ export default function DashboardOverview() {
   const { profile, roles, advertiserProfile } = account;
   const isAdvertiser = roles.includes("advertiser");
   const isTenant = roles.includes("tenant");
-  const navItems = [
-    { href: "/dashboard", label: "Overview", icon: "⌂" },
-    { href: "/my-properties", label: "My properties", icon: "▤" },
-    { href: "/verification", label: "Advertiser verification", icon: "✓" },
-    { href: "/properties", label: "Browse properties", icon: "⌕" },
-  ];
-  if (isTenant) navItems.splice(1, 0, { href: "/tenant/dashboard", label: "Tenant dashboard", icon: "⌕" });
+  // Same navigation as the rest of the advertiser workspace, so
+  // Messages (and tenant links for multi-role accounts) are present.
+  const navItems = navigationFor("advertiser", roles);
   const roleLabel = isTenant ? "Advertiser & tenant" : "Landlord / Advertiser";
 
   return (
@@ -156,7 +153,7 @@ export default function DashboardOverview() {
 
         {isTenant && (
           <section className={styles.tenantPanel}>
-            <div><p className={styles.eyebrow}>YOUR NEXT HOME</p><h2>Find a rental with more confidence.</h2><p>Compare available properties, review listing details and look for verification information before making a decision.</p><Link href="/properties" className={styles.primaryButton}>Browse rental properties →</Link></div>
+            <div><p className={styles.eyebrow}>YOUR NEXT HOME</p><h2>Find a rental with more confidence.</h2><p>Compare available properties, review listing details and look for verification information before making a decision.</p><Link href="/advertiser/properties" className={styles.primaryButton}>Browse rental properties →</Link></div>
             <div className={styles.tenantArt} aria-hidden="true">⌂</div>
           </section>
         )}

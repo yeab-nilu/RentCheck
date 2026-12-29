@@ -202,3 +202,9 @@
   .browseLink { padding: 9px 12px; font-size: 13px; }
   .card { padding: 22px 18px; }
 }
+
+.existingTitle { margin: 0 0 8px; color: var(--brand-navy); }
+.existingText { margin: 0 0 18px; color: #46536a; line-height: 1.5; }
+.continueButton { width: 100%; border: 0; border-radius: 10px; padding: 13px 16px; background: var(--brand-accent); color: var(--brand-navy); font: inherit; font-weight: 800; cursor: pointer; }
+.differentButton { width: 100%; margin-top: 10px; border: 1px solid #c9d2e0; border-radius: 10px; padding: 12px 16px; background: transparent; color: var(--brand-navy); font: inherit; font-weight: 700; cursor: pointer; }
+.differentButton:disabled { opacity: .6; cursor: wait; }

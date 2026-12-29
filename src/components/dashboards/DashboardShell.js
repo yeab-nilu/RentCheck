@@ -9,7 +9,7 @@ import BackButton from "../BackButton";
 import styles from "./DashboardShell.module.css";
 
 export default function DashboardShell({
-  title, eyebrow, profile, roleLabel, navItems, children, showWelcome = true, isAuthenticated = true, hideLoginPrompts = false, hasSession = true,
+  title, eyebrow, profile, roleLabel, navItems, children, showWelcome = true, isAuthenticated = true, hideLoginPrompts = false, hasSession = true, homeHref = null,
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -47,11 +47,7 @@ export default function DashboardShell({
   return (
     <div className={`${styles.shell} ${roleTheme}`} data-role={roleLabel}>
       <aside className={styles.sidebar}>
-        {hideLoginPrompts && isGuest ? (
-          <BackButton className={`${styles.brand} ${styles.brandButton}`} fallbackHref="/login"><span className={styles.brandMark}>R</span><span>Rent<span className={styles.accent}>Check</span></span></BackButton>
-        ) : (
-          <Link href={isGuest ? "/login" : "/dashboard"} className={styles.brand}><span className={styles.brandMark}>R</span><span>Rent<span className={styles.accent}>Check</span></span></Link>
-        )}
+        <Link href={homeHref || (isGuest ? "/login" : "/dashboard")} className={styles.brand}><span className={styles.brandMark}>R</span><span>Rent<span className={styles.accent}>Check</span></span></Link>
         <p className={styles.navCaption}>{isGuest ? "RENTCHECK" : "WORKSPACE"}</p>
         <nav className={styles.nav} aria-label="Workspace navigation">
           {navItems.map((item) => {
@@ -72,7 +68,9 @@ export default function DashboardShell({
           <div className={styles.helpCard}>
             <strong>{helpTitle(roleLabel)}</strong>
             <p>{helpMessage(roleLabel)}</p>
-            {hideLoginPrompts && isGuest ? (
+            {homeHref ? (
+              <Link className={styles.helpBack} href={homeHref}>← Back to my home page</Link>
+            ) : hideLoginPrompts && isGuest ? (
               <BackButton className={styles.helpBack} fallbackHref="/login">← Back</BackButton>
             ) : (
               <Link href={helpHref(roleLabel)}>{helpLink(roleLabel)} →</Link>

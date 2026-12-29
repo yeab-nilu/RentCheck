@@ -7,6 +7,7 @@ import { fetchMyAccount } from "@/lib/accountService";
 import { rememberLoggedInAccount } from "@/lib/accountFallback";
 import { navigationFor } from "@/lib/workspaceNavigation";
 import DashboardShell from "./dashboards/DashboardShell";
+import { AccountContext } from "./AccountContext";
 import styles from "./dashboards/DashboardShell.module.css";
 
 const TITLES = {
@@ -17,6 +18,12 @@ const TITLES = {
   "/admin/chats": "Monitored chats",
   "/tenant/dashboard": "Tenant dashboard",
   "/tenant/reports": "My reports",
+  "/tenant/saved": "Saved properties",
+  "/tenant/profile": "My profile",
+  "/tenant/safety": "Rental safety",
+  "/tenant/properties": "Browse properties",
+  "/admin/properties": "Browse listings",
+  "/advertiser/properties": "Browse properties",
   "/dashboard": "Dashboard",
   "/messages": "Messages",
   "/my-properties": "My properties",
@@ -95,9 +102,12 @@ export default function WorkspaceLayout({ role, children }) {
       profile={account.profile}
       roleLabel={roleLabel}
       navItems={navItems}
-      showWelcome={!pathname.startsWith("/messages") && !pathname.startsWith("/admin/chats")}
+      showWelcome={!pathname.startsWith("/messages") && !pathname.startsWith("/admin/chats") && !pathname.endsWith("/properties")}
+      homeHref={workspaceRole === "admin" ? "/admin/dashboard" : workspaceRole === "tenant" ? "/tenant/dashboard" : "/dashboard"}
     >
-      {children}
+      <AccountContext.Provider value={{ user, account, workspaceRole }}>
+        {children}
+      </AccountContext.Provider>
     </DashboardShell>
   );
 }
